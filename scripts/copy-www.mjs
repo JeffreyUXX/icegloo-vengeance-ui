@@ -10,6 +10,11 @@ const files = [
   "app.js",
   "ice-code.js",
   "config.js",
+  "app.css",
+  "store.js",
+  "sandbox.js",
+  "runner.html",
+  "runner.js",
   "sw.js",
   "manifest.webmanifest"
 ];

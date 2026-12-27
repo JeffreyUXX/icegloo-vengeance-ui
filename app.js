@@ -3,13 +3,11 @@
 
   const byId = (id) => document.getElementById(id);
   const authPanel = byId("authPanel");
-  const accountPanel = byId("accountPanel");
   const status = byId("authStatus");
   const authTitle = byId("authTitle");
   const authSubtitle = byId("authSubtitle");
   const oauthDivider = byId("oauthDivider");
   const googleOAuthButton = byId("googleOAuthButton");
-  const rememberSession = byId("rememberSession");
   const storageKey = "icegloo-auth-session";
   const forms = {
     login: byId("loginForm"),
@@ -36,17 +34,11 @@
     session: (() => { try { return window.sessionStorage; } catch { return null; } })()
   };
 
-  rememberSession.checked = Boolean(safeStorage.read(browserStores.local, storageKey));
-
+  // La sesión se conserva siempre en este dispositivo hasta que se cierre.
   const sessionStorageAdapter = {
-    getItem(key) {
-      return safeStorage.read(browserStores.local, key) ?? safeStorage.read(browserStores.session, key);
-    },
+    getItem: (key) => safeStorage.read(browserStores.local, key) ?? safeStorage.read(browserStores.session, key),
     setItem(key, value) {
-      const primary = rememberSession.checked ? browserStores.local : browserStores.session;
-      const secondary = rememberSession.checked ? browserStores.session : browserStores.local;
-      safeStorage.remove(secondary, key);
-      if (!safeStorage.write(primary, key, value)) safeStorage.write(secondary, key, value);
+      if (!safeStorage.write(browserStores.local, key, value)) safeStorage.write(browserStores.session, key, value);
     },
     removeItem(key) {
       safeStorage.remove(browserStores.local, key);
@@ -111,16 +103,14 @@
     currentSession = session;
     if (recoveryMode) {
       authPanel.hidden = false;
-      accountPanel.hidden = true;
+      window.IceCode?.unmount();
       setMode("updatePassword", { focus: false, message: "Enlace válido. Elige una contraseña nueva.", tone: "success" });
       return;
     }
 
     const user = session?.user;
     authPanel.hidden = Boolean(user);
-    accountPanel.hidden = !user;
     if (user) {
-      byId("accountEmail").textContent = user.email || "Tu cuenta IceGloo";
       setStatus("");
       setAccountStatus("");
       window.IceCode?.mount(supabase, user);
@@ -343,6 +333,9 @@
       detectSessionInUrl: true
     }
   });
+
+  window.iceClient = supabase;
+  window.IceStore?.openFromHash();
 
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") {
