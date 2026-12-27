@@ -21,6 +21,7 @@ const files = [
 
 await mkdir(www, { recursive: true });
 for (const file of files) await cp(path.join(root, file), path.join(www, file));
+await cp(path.join(root, "vendor"), path.join(www, "vendor"), { recursive: true });
 await rm(path.join(www, "assets"), { recursive: true, force: true });
 await cp(path.join(root, "assets"), path.join(www, "assets"), { recursive: true });
 

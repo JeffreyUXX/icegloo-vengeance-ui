@@ -1,9 +1,10 @@
-const CACHE_NAME = "icegloo-shell-v2";
+const CACHE_NAME = "icegloo-shell-v3";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./config.js",
+  "./vendor/supabase.js",
   "./app.js",
   "./ice-code.js",
   "./app.css",
