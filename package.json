@@ -1,0 +1,19 @@
+{
+  "name": "icegloo-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IceGloo PWA y aplicación Android",
+  "scripts": {
+    "sync:www": "node scripts/copy-www.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "esbuild": "0.28.2"
+  }
+}
+
