@@ -224,6 +224,17 @@
       </section>
 
       <section id="mcpView" class="view" hidden>
+        <div class="box" id="linkBox">
+          <h2>Conectar una IA a tu IceGloo</h2>
+          <p class="muted">Crea un enlace MCP y pégalo en tu programa de IA. Podrá trabajar con tus proyectos. Quien tenga el enlace tiene esos permisos: no lo compartas.</p>
+          <label class="check"><input type="checkbox" checked disabled> Leer proyectos</label>
+          <label class="check"><input id="linkWrite" type="checkbox" checked> Escribir (crear y modificar archivos)</label>
+          <label class="check"><input id="linkPublish" type="checkbox"> Publicar en la Store (visible para todos)</label>
+          <div class="row"><button id="linkCreate" class="btn btn--main" type="button">Crear enlace</button><span id="linkStatus" class="muted" role="status"></span></div>
+          <div id="linkNew" hidden><p>Cópialo ahora: no se volverá a mostrar.</p><div class="row"><input id="linkUrl" class="input" type="text" readonly aria-label="Enlace MCP"><button id="linkCopy" class="btn" type="button">Copiar</button></div></div>
+          <ul id="linkList" class="tool-list"></ul>
+        </div>
+        <h2>Probar otro servidor MCP</h2>
         <form id="mcpForm" class="box" novalidate>
           <label>Nombre de la conexión<input id="mcpName" class="input" type="text" maxlength="60" autocomplete="off"></label>
           <label>URL del servidor MCP<input id="mcpUrl" class="input" type="url" maxlength="500" placeholder="https://ejemplo.com/mcp" autocomplete="off"></label>

@@ -189,18 +189,18 @@ mostrar();
   // En proyectos Team se traen los cambios de los demás cada pocos segundos.
   async function pull() {
     const { project, client } = state;
-    if (!project?.is_team || document.hidden || byId("studioView").hidden) return;
+    if (!project || document.hidden || byId("studioView").hidden) return;
     const { data } = await client.from("ice_code_projects").select("updated_at").eq("id", project.id).maybeSingle();
     if (state.project !== project) return;
     if (!data) { status("Ya no tienes acceso a este proyecto", "error"); return; }
     if (data.updated_at === project.updated_at) return;
     const full = await client.from("ice_code_projects").select(FIELDS).eq("id", project.id).maybeSingle();
-    if (full.data && state.project === project) { merge(full.data); status("Actualizado por el equipo", "success"); }
+    if (full.data && state.project === project) { merge(full.data); status("Proyecto actualizado", "success"); }
   }
 
   async function openProject(project) {
     if (state.project && state.project !== project && !(await save())) { renderProjects(); return; }
-    if (project.is_team) {
+    {
       const { data } = await state.client.from("ice_code_projects").select(FIELDS).eq("id", project.id).maybeSingle();
       if (data) Object.assign(project, data);
     }

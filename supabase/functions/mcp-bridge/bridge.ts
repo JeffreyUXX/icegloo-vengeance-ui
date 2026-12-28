@@ -1,0 +1,116 @@
+// Operaciones que el servidor MCP puede hacer en nombre del dueño de un enlace.
+// Toda consulta se filtra por su user_id: aquí se usa la clave service_role.
+export class Refused extends Error {}
+
+const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function uuid(value: unknown): string {
+  if (typeof value !== "string" || !UUID.test(value)) throw new Refused("Identificador no válido.");
+  return value;
+}
+
+function text(value: unknown, label: string, max: number, min = 1): string {
+  if (typeof value !== "string" || value.length < min || value.length > max) {
+    throw new Refused(`"${label}" debe ser un texto de ${min} a ${max} caracteres.`);
+  }
+  return value;
+}
+
+export function filePath(value: unknown): string {
+  const path = text(value, "path", 80);
+  if (!/^[\w. /-]+$/.test(path) || path.split("/").some((part) => !part.trim() || part === "." || part === "..") ||
+    ["__proto__", "constructor", "prototype"].includes(path)) throw new Refused("Nombre de archivo no válido.");
+  return path;
+}
+
+function must(result: { data: any; error: any }): any {
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+export async function run(db: any, grant: { user_id: string; can_write: boolean; can_publish: boolean }, tool: string, args: any) {
+  const me = grant.user_id;
+  const write = () => { if (!grant.can_write) throw new Refused("Este enlace no tiene permiso de escritura."); };
+  const publish = () => { if (!grant.can_publish) throw new Refused("Este enlace no tiene permiso de publicación."); };
+  const project = async () => {
+    const row = must(await db.from("ice_code_projects").select("id, name, files, main_file")
+      .eq("id", uuid(args.project_id)).eq("owner_id", me).maybeSingle());
+    if (!row) throw new Refused("No existe ese proyecto en tu cuenta.");
+    return row;
+  };
+  const mainOf = (row: any) => Object.hasOwn(row.files, row.main_file ?? "") ? row.main_file
+    : Object.hasOwn(row.files, "index.html") ? "index.html" : Object.keys(row.files).sort()[0];
+
+  switch (tool) {
+    case "list_projects":
+      return must(await db.from("ice_code_projects").select("id, name, main_file, is_team, updated_at")
+        .eq("owner_id", me).order("updated_at", { ascending: false }).limit(100));
+    case "read_project": {
+      const row = await project();
+      return { id: row.id, name: row.name, main_file: mainOf(row) ?? null, files: Object.entries(row.files).map(([path, content]) => ({ path, characters: String(content).length })) };
+    }
+    case "read_file": {
+      const row = await project();
+      const path = filePath(args.path);
+      if (!Object.hasOwn(row.files, path)) throw new Refused("Ese archivo no existe.");
+      const content = String(row.files[path]);
+      if (content.startsWith("data:")) return { path, note: "Archivo binario (imagen u otro): no se muestra." };
+      return { path, content };
+    }
+    case "create_project": {
+      write();
+      const name = text(args.name, "name", 80).trim() || "Proyecto";
+      return must(await db.from("ice_code_projects").insert({ owner_id: me, name, files: {}, main_file: "index.html" })
+        .select("id, name").single());
+    }
+    case "write_file": {
+      write();
+      const row = await project();
+      const path = filePath(args.path);
+      const content = text(args.content, "content", 500_000, 0);
+      must(await db.rpc("save_ice_project", { p_id: row.id, p_set: { [path]: content }, p_delete: [], p_name: null, p_main: null }));
+      return { saved: path, characters: content.length };
+    }
+    case "list_publications":
+      return must(await db.from("store_items").select("id, title, category, version, project_id, downloads, created_at")
+        .eq("owner_id", me).order("created_at", { ascending: false }).limit(100));
+    case "publish_project": {
+      publish();
+      const row = await project();
+      const entry = mainOf(row);
+      if (!entry) throw new Refused("El proyecto no tiene archivos.");
+      const title = text(args.title, "title", 60).trim();
+      if (!title) throw new Refused("Escribe un título.");
+      const description = args.description === undefined ? undefined : text(args.description, "description", 1000, 0);
+      const category = args.category === undefined ? undefined : text(args.category, "category", 5);
+      if (category && !["web", "juego"].includes(category)) throw new Refused('La categoría debe ser "web" o "juego".');
+
+      const existing = must(await db.from("store_items").select("id, files, owner_id").eq("project_id", row.id).maybeSingle());
+      if (existing && existing.owner_id !== me) throw new Refused("Ese proyecto ya tiene una publicación de otra cuenta.");
+      const bucket = db.storage.from("store");
+      const folder = `${me}/${crypto.randomUUID()}`;
+      const files: { name: string; path: string }[] = [];
+      try {
+        const names = [entry, ...Object.keys(row.files).filter((name) => name !== entry)];
+        for (const [index, name] of names.entries()) {
+          const path = `${folder}/${index}`;
+          must(await bucket.upload(path, new Blob([row.files[name]], { type: "text/plain;charset=utf-8" })));
+          files.push({ name, path });
+        }
+        const item: Record<string, unknown> = { title, files, main_file: entry, project_id: row.id };
+        if (description !== undefined) item.description = description;
+        if (category) item.category = category;
+        const saved = must(existing
+          ? await db.from("store_items").update(item).eq("id", existing.id).eq("owner_id", me).select("id").single()
+          : await db.from("store_items").insert({ category: "web", ...item, owner_id: me }).select("id").single());
+        if (existing) await bucket.remove(existing.files.map((file: any) => file.path).filter((path: string) => path.startsWith(me + "/")));
+        return { published: saved.id, updated: Boolean(existing), url: `https://luisjadiel446-pk.github.io/icegGoo/#app=${saved.id}` };
+      } catch (error) {
+        if (files.length) await bucket.remove(files.map((file) => file.path));
+        throw error;
+      }
+    }
+    default:
+      throw new Refused("Herramienta desconocida.");
+  }
+}
