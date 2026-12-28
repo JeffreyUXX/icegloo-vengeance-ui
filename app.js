@@ -109,6 +109,12 @@
     }
 
     const user = session?.user;
+    // Si se inició sesión para conectar una IA, se vuelve a la página de permiso.
+    const pending = user && safeStorage.read(browserStores.session, "icegloo-oauth-request");
+    if (pending) {
+      safeStorage.remove(browserStores.session, "icegloo-oauth-request");
+      if (/^[0-9a-f-]{36}$/.test(pending)) { window.location.replace("oauth.html?request=" + pending); return; }
+    }
     authPanel.hidden = Boolean(user);
     if (user) {
       setStatus("");

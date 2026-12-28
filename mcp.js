@@ -153,43 +153,28 @@
     } catch (error) { status.textContent = error.message; }
   }
 
-  // ---- Enlaces para que una IA use tus proyectos ----
-  const LINK_URL = "https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo/";
-  const hex = (bytes) => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-
-  async function createLink() {
-    const current = generation;
-    const token = hex(crypto.getRandomValues(new Uint8Array(32)));
-    // En la base solo queda el hash: el enlace completo no se guarda en ningún sitio.
-    const token_hash = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
-    const { error } = await window.iceClient.from("mcp_tokens").insert({ token_hash, can_write: byId("linkWrite").checked, can_publish: byId("linkPublish").checked });
-    if (current !== generation) return;
-    byId("linkStatus").textContent = error ? "No se pudo crear el enlace." : "Enlace creado.";
-    if (error) return;
-    byId("linkUrl").value = LINK_URL + token;
-    byId("linkNew").hidden = false;
-    loadLinks();
-  }
-
+  // ---- Apps de IA que iniciaron sesión con tu cuenta ----
   async function loadLinks() {
     const current = generation;
-    const { data, error } = await window.iceClient.from("mcp_tokens").select("id, can_write, can_publish, created_at, last_used_at").order("created_at", { ascending: false });
+    const { data, error } = await window.iceClient.from("mcp_tokens")
+      .select("id, client_name, can_write, can_publish, created_at, last_used_at")
+      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
     if (current !== generation) return;
-    if (error) { byId("linkStatus").textContent = "No se pudieron cargar tus enlaces."; return; }
+    if (error) { byId("linkStatus").textContent = "No se pudieron cargar las apps."; return; }
+    byId("linkStatus").textContent = data.length ? "" : "Ninguna app tiene acceso.";
     byId("linkList").replaceChildren(...data.map((link) => {
       const item = node("li");
       const can = ["leer", link.can_write && "escribir", link.can_publish && "publicar"].filter(Boolean).join(", ");
       const revoke = node("button", "btn btn--danger", "Revocar");
       revoke.type = "button";
       revoke.addEventListener("click", async () => {
-        if (!confirm("¿Revocar este enlace? La IA que lo use perderá el acceso.")) return;
+        if (!confirm(`¿Quitar el acceso a "${link.client_name}"?`)) return;
         const result = await window.iceClient.from("mcp_tokens").delete().eq("id", link.id);
-        byId("linkStatus").textContent = result.error ? "No se pudo revocar." : "Enlace revocado.";
-        byId("linkNew").hidden = true;
+        if (result.error) { byId("linkStatus").textContent = "No se pudo revocar."; return; }
         loadLinks();
       });
-      item.append(node("strong", "", "Permisos: " + can),
-        node("small", "", "Creado " + new Date(link.created_at).toLocaleDateString("es") + (link.last_used_at ? " · usado " + new Date(link.last_used_at).toLocaleString("es") : " · sin usar")), revoke);
+      item.append(node("strong", "", link.client_name), node("small", "", "Permisos: " + can),
+        node("small", "", "Conectada " + new Date(link.created_at).toLocaleDateString("es") + (link.last_used_at ? " · usada " + new Date(link.last_used_at).toLocaleString("es") : " · sin usar")), revoke);
       return item;
     }));
   }
@@ -209,13 +194,10 @@
     invalidate();
     note("");
     byId("linkList").replaceChildren();
-    byId("linkUrl").value = "";
-    byId("linkNew").hidden = true;
     byId("linkStatus").textContent = "";
   }
 
   byId("chatForm").addEventListener("submit", send);
-  byId("linkCreate").addEventListener("click", createLink);
   byId("linkCopy").addEventListener("click", copyLink);
   byId("mcpForm").addEventListener("submit", test);
   byId("mcpSave").addEventListener("click", save);

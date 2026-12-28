@@ -14,21 +14,32 @@ export const TOOLS = [
   { need: "publish", name: "publish_project", description: "Publica o actualiza un proyecto en la Store. Queda visible para CUALQUIERA: confirma con el usuario antes.", inputSchema: schema({ project_id: projectId, title: str("Título (máximo 60)"), description: str("Descripción"), category: { type: "string", enum: ["web", "juego"] } }, ["project_id", "title"]) },
 ];
 
+const RESOURCE = "https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo";
+const AUTH_SERVER = "https://uwqmmnlxapcxejtnnhzs.supabase.co/functions/v1/mcp-oauth";
+const CHALLENGE = `Bearer resource_metadata="${RESOURCE}/.well-known/oauth-protected-resource"`;
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, mcp-protocol-version, mcp-session-id",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Expose-Headers": "www-authenticate",
 };
 
 export type Bridge = (token: string, tool: string, args: unknown) => Promise<{ status: number; result?: any; error?: string }>;
 
 export async function handle(req: Request, bridge: Bridge): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(body, { status, headers: { ...CORS, ...headers } });
+  if (req.method === "GET" && new URL(req.url).pathname.endsWith("/.well-known/oauth-protected-resource")) {
+    return json({ resource: RESOURCE, authorization_servers: [AUTH_SERVER], bearer_methods_supported: ["header"], resource_name: "IceGloo" });
+  }
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } });
-  // El token llega en la URL (/icegloo/<token>) o como "Authorization: Bearer <token>".
-  const last = new URL(req.url).pathname.split("/").filter(Boolean).at(-1) ?? "";
-  const token = /^[0-9a-f]{64}$/.test(last) ? last : (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-  const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+  // Inicio de sesión obligatorio: el acceso solo llega como "Authorization: Bearer".
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
+  const grant = /^[0-9a-f]{64}$/.test(token) ? await bridge(token, "permissions", {}) : { status: 401, error: "Inicia sesión en IceGloo." };
+  if (grant.status !== 200) {
+    return json({ error: grant.error }, grant.status, grant.status === 401 ? { "WWW-Authenticate": CHALLENGE + (token ? ', error="invalid_token"' : "") } : {});
+  }
 
   let message: any;
   try {
@@ -38,8 +49,6 @@ export async function handle(req: Request, bridge: Bridge): Promise<Response> {
   } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON no válido" } }, 400); }
   if (!message || typeof message.method !== "string") return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Petición no válida" } }, 400);
 
-  const grant = /^[0-9a-f]{64}$/.test(token) ? await bridge(token, "permissions", {}) : { status: 401, error: "Enlace no válido." };
-  if (grant.status !== 200) return json({ error: grant.error }, grant.status);
   if (message.id === undefined) return new Response(null, { status: 202, headers: CORS });
 
   const ok = (result: unknown) => json({ jsonrpc: "2.0", id: message.id, result });
