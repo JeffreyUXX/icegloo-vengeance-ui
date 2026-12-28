@@ -28,39 +28,149 @@
     return element;
   };
 
-  // ---- Chat ----
+  // ---- Chat del equipo ----
   const note = (text, tone) => { byId("chatStatus").textContent = text; byId("chatStatus").classList.toggle("error", tone === "error"); };
-  const bubble = (message) => node("div", "bubble bubble--" + message.role, message.content);
-  function scrollChat() { byId("chatList").scrollTop = byId("chatList").scrollHeight; }
+  const MEMORY = { summary: "memorySummary", done: "memoryDone", pending: "memoryPending" };
+  const dirty = new Set();
+  let timer = 0;
+  let seen = "";
+  let teamSeen = "";
+  let loading = false;
 
-  async function loadChat() {
+  function bubble(message) {
+    const mine = !message.author_client && message.author_name === "Tú";
+    const element = node("div", "bubble bubble--" + (mine ? "user" : "assistant"));
+    if (!mine) element.append(node("strong", "bubble-author", message.author_name));
+    element.append(node("span", "", message.content));
+    return element;
+  }
+
+  async function loadMessages(current) {
+    const { data, error } = await window.iceClient.from("team_messages")
+      .select("id, author_client, author_name, content").order("id", { ascending: false }).limit(100);
+    if (current !== generation) return;
+    if (error) throw error;
+    const key = data.map((row) => row.id).join();
+    if (key === seen) return;
+    seen = key;
+    byId("chatList").replaceChildren(...data.reverse().map(bubble));
+    byId("chatList").scrollTop = byId("chatList").scrollHeight;
+    note(data.length ? "" : "Aún no hay mensajes.");
+  }
+
+  async function loadMemory(current) {
+    const { data, error } = await window.iceClient.from("team_memory").select("summary, done, pending").maybeSingle();
+    if (current !== generation) return;
+    if (error) throw error;
+    // No pisa lo que el usuario está escribiendo.
+    for (const [key, id] of Object.entries(MEMORY)) if (!dirty.has(key) && document.activeElement !== byId(id)) byId(id).value = data?.[key] ?? "";
+  }
+
+  async function loadTeam(current) {
+    const tokens = await window.iceClient.from("mcp_tokens").select("client_id, client_name").gt("expires_at", new Date().toISOString());
+    const saved = await window.iceClient.from("team_members").select("client_id, alias, role, coordinator");
+    if (current !== generation) return;
+    if (tokens.error || saved.error) throw tokens.error || saved.error;
+    const members = [...new Map(tokens.data.map((token) => [token.client_id,
+      saved.data.find((row) => row.client_id === token.client_id) ?? { client_id: token.client_id, alias: (token.client_name || "IA").slice(0, 40), role: "", coordinator: false }])).values()];
+    const key = JSON.stringify(members);
+    if (key === teamSeen || byId("teamList").contains(document.activeElement) && document.activeElement.type === "text") return;
+    teamSeen = key;
+    byId("teamStatus").textContent = members.length ? "" : "Todavía no hay ninguna IA conectada.";
+    byId("teamList").replaceChildren(...members.map(memberCard));
+  }
+
+  function memberCard(member) {
+    const card = node("div", "member");
+    const name = node("input", "input");
+    name.type = "text";
+    name.maxLength = 40;
+    name.value = member.alias;
+    name.setAttribute("aria-label", "Nombre de la IA");
+    name.addEventListener("change", () => saveMember(member, { alias: name.value.trim() || member.alias }));
+    const pick = node("input");
+    pick.type = "radio";
+    pick.name = "coordinator";
+    pick.checked = member.coordinator;
+    pick.addEventListener("change", () => choose(member));
+    const label = node("label", "check");
+    label.append(pick, " Coordinadora");
+    card.append(name, label, node("small", "muted", member.role ? "Rol: " + member.role : "Sin rol todavía"));
+    return card;
+  }
+
+  // Guarda sin tocar el rol, que lo reparte la coordinadora.
+  async function writeMember(member, change) {
+    const table = () => window.iceClient.from("team_members");
+    const updated = await table().update(change).eq("client_id", member.client_id).select("client_id");
+    if (updated.error) throw updated.error;
+    if (updated.data.length) return;
+    const added = await table().insert({ client_id: member.client_id, alias: member.alias, ...change });
+    if (added.error) throw added.error;
+  }
+
+  async function saveMember(member, change) {
+    try { await writeMember(member, change); byId("teamStatus").textContent = "Guardado."; }
+    catch { byId("teamStatus").textContent = "No se pudo guardar."; }
+    teamSeen = "";
+    refresh();
+  }
+
+  async function choose(member) {
+    const cleared = await window.iceClient.from("team_members").update({ coordinator: false }).eq("coordinator", true);
+    if (cleared.error) { byId("teamStatus").textContent = "No se pudo guardar."; return; }
+    saveMember(member, { coordinator: true });
+  }
+
+  async function refresh() {
+    if (loading) return;
+    loading = true;
     const current = generation;
-    note("Cargando…");
     try {
-      const messages = await api({ action: "messages" });
-      if (current !== generation) return;
-      byId("chatList").replaceChildren(...messages.map(bubble));
-      note(messages.length ? "" : "Aún no hay mensajes.");
-      scrollChat();
-    } catch (error) { note(error.message, "error"); }
+      await loadMessages(current);
+      await loadMemory(current);
+      await loadTeam(current);
+    } catch { if (current === generation) note("No se pudo actualizar el chat.", "error"); }
+    finally { loading = false; }
+  }
+
+  function openChat(open) {
+    clearInterval(timer);
+    if (!open) return;
+    refresh();
+    timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
   }
 
   async function send(event) {
     event.preventDefault();
     const content = byId("chatInput").value.trim();
-    if (!content) return;
-    const current = generation;
+    if (!content || byId("chatSend").disabled) return;
     byId("chatSend").disabled = true;
-    note("Enviando…");
-    try {
-      const message = await api({ action: "send", content });
-      if (current !== generation) return;
-      byId("chatList").append(bubble(message));
-      byId("chatInput").value = "";
-      note("Enviado");
-      scrollChat();
-    } catch (error) { note(error.message, "error"); }
-    finally { byId("chatSend").disabled = false; }
+    const { error } = await window.iceClient.from("team_messages").insert({ content });
+    byId("chatSend").disabled = false;
+    if (error) { note("No se pudo enviar.", "error"); return; }
+    byId("chatInput").value = "";
+    refresh();
+  }
+
+  async function clearChat() {
+    if (!confirm("¿Borrar todos los mensajes del chat del equipo?")) return;
+    const { error } = await window.iceClient.from("team_messages").delete().gt("id", 0);
+    if (error) { note("No se pudo borrar.", "error"); return; }
+    seen = "-";
+    refresh();
+  }
+
+  async function saveMemory(event) {
+    event.preventDefault();
+    if (!dirty.size) return;
+    const change = { updated_at: new Date().toISOString() };
+    for (const key of dirty) change[key] = byId(MEMORY[key]).value;
+    const table = () => window.iceClient.from("team_memory");
+    let result = await table().update(change).gt("updated_at", "1970-01-01").select("user_id");
+    if (!result.error && !result.data.length) result = await table().insert(change);
+    byId("memoryStatus").textContent = result.error ? "No se pudo guardar." : "Memoria guardada.";
+    if (!result.error) dirty.clear();
   }
 
   // ---- MCP ----
@@ -190,6 +300,13 @@
     byId("chatList").replaceChildren();
     byId("mcpList").replaceChildren();
     byId("chatForm").reset();
+    openChat(false);
+    byId("memoryForm").reset();
+    byId("teamList").replaceChildren();
+    byId("teamStatus").textContent = "";
+    byId("memoryStatus").textContent = "";
+    dirty.clear();
+    seen = teamSeen = "";
     byId("mcpForm").reset();
     invalidate();
     note("");
@@ -198,10 +315,13 @@
   }
 
   byId("chatForm").addEventListener("submit", send);
+  byId("chatClear").addEventListener("click", clearChat);
+  byId("memoryForm").addEventListener("submit", saveMemory);
+  for (const [key, id] of Object.entries(MEMORY)) byId(id).addEventListener("input", () => { dirty.add(key); byId("memoryStatus").textContent = ""; });
   byId("linkCopy").addEventListener("click", copyLink);
   byId("mcpForm").addEventListener("submit", test);
   byId("mcpSave").addEventListener("click", save);
   byId("mcpUrl").addEventListener("input", invalidate);
 
-  window.IceMcp = { show(view) { if (view === "chat") loadChat(); if (view === "mcp") { loadConnections(); loadLinks(); } }, reset };
+  window.IceMcp = { show(view) { openChat(view === "chat"); if (view === "mcp") { loadConnections(); loadLinks(); } }, reset };
 })();

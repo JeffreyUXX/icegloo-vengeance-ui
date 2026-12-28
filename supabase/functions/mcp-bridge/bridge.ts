@@ -28,7 +28,71 @@ function must(result: { data: any; error: any }): any {
   return result.data;
 }
 
-export async function run(db: any, grant: { user_id: string; can_write: boolean; can_publish: boolean }, tool: string, args: any) {
+type Grant = { user_id: string; can_write: boolean; can_publish: boolean; client_id?: string; client_name?: string };
+
+// Sala de equipo: mensajes, memoria compartida y roles.
+async function team(db: any, grant: Grant, tool: string, args: any) {
+  const me = grant.user_id;
+  const client = grant.client_id;
+  if (!client) throw new Refused("Vuelve a iniciar sesión para usar el equipo.");
+  const write = () => { if (!grant.can_write) throw new Refused("Este acceso no tiene permiso de escritura."); };
+  // La primera vez que una IA usa la sala queda apuntada en el equipo.
+  must(await db.from("team_members").upsert(
+    { user_id: me, client_id: client, alias: (grant.client_name || "IA").slice(0, 40) },
+    { onConflict: "user_id,client_id", ignoreDuplicates: true }));
+  const active = new Set(must(await db.from("mcp_tokens").select("client_id").eq("user_id", me)
+    .gt("expires_at", new Date().toISOString())).map((row: any) => row.client_id));
+  const members = must(await db.from("team_members").select("client_id, alias, role, coordinator").eq("user_id", me))
+    .filter((row: any) => active.has(row.client_id));
+  const self = members.find((row: any) => row.client_id === client);
+  if (!self) throw new Refused("Acceso caducado. Inicia sesión de nuevo.");
+
+  switch (tool) {
+    case "team_status": {
+      const memory = must(await db.from("team_memory").select("summary, done, pending, updated_at").eq("user_id", me).maybeSingle());
+      const show = (row: any) => ({ member_id: row.client_id, name: row.alias, role: row.role, coordinator: row.coordinator });
+      return { you: show(self), team: members.map(show), memory: memory ?? { summary: "", done: "", pending: "" } };
+    }
+    case "read_messages": {
+      const after = args.after_id;
+      if (after !== undefined && !Number.isSafeInteger(after)) throw new Refused('"after_id" debe ser un número entero.');
+      let query = db.from("team_messages").select("id, author_client, author_name, content, created_at").eq("user_id", me);
+      if (after !== undefined) query = query.gt("id", after);
+      const rows = must(await query.order("id", { ascending: after !== undefined }).limit(30));
+      if (after === undefined) rows.reverse();
+      return rows.map((row: any) => ({ id: row.id, from: row.author_name, from_user: row.author_client === null && row.author_name === "Tú", content: row.content, at: row.created_at }));
+    }
+    case "send_message": {
+      write();
+      const content = text(args.content, "content", 4000).trim();
+      if (!content) throw new Refused("El mensaje está vacío.");
+      const name = self.alias === "Tú" ? "IA" : self.alias;
+      return must(await db.from("team_messages").insert({ user_id: me, author_client: client, author_name: name, content }).select("id").single());
+    }
+    case "update_memory": {
+      write();
+      const change: Record<string, string> = {};
+      for (const key of ["summary", "done", "pending"]) if (args[key] !== undefined) change[key] = text(args[key], key, 4000, 0);
+      if (!Object.keys(change).length) throw new Refused("Indica summary, done o pending.");
+      must(await db.from("team_memory").upsert({ user_id: me, ...change, updated_at: new Date().toISOString() }, { onConflict: "user_id" }));
+      return { updated: Object.keys(change) };
+    }
+    case "assign_role": {
+      write();
+      if (!self.coordinator) throw new Refused("Solo la IA coordinadora puede repartir roles. El usuario la elige en IceGloo.");
+      const target = uuid(args.member_id);
+      if (!members.some((row: any) => row.client_id === target)) throw new Refused("Esa IA no está en tu equipo.");
+      const role = text(args.role, "role", 500, 0);
+      must(await db.from("team_members").update({ role }).eq("user_id", me).eq("client_id", target));
+      return { member_id: target, role };
+    }
+    default:
+      throw new Refused("Herramienta desconocida.");
+  }
+}
+
+export async function run(db: any, grant: Grant, tool: string, args: any) {
+  if (["team_status", "read_messages", "send_message", "update_memory", "assign_role"].includes(tool)) return team(db, grant, tool, args);
   const me = grant.user_id;
   const write = () => { if (!grant.can_write) throw new Refused("Este enlace no tiene permiso de escritura."); };
   const publish = () => { if (!grant.can_publish) throw new Refused("Este enlace no tiene permiso de publicación."); };

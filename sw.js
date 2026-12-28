@@ -1,4 +1,4 @@
-const CACHE_NAME = "icegloo-shell-v7";
+const CACHE_NAME = "icegloo-shell-v8";
 const SHELL_FILES = [
   "./",
   "./index.html",
