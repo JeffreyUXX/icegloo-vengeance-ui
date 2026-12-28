@@ -13,11 +13,11 @@ Deno.serve(async (req) => {
   try {
     if (req.method !== "POST") return Response.json({ error: "Método no permitido." }, { status: 405 });
     const token = req.headers.get("x-mcp-token") ?? "";
-    if (!/^[0-9a-f]{64}$/.test(token)) return Response.json({ error: "Enlace no válido." }, { status: 401 });
+    if (!/^[0-9a-f]{64}$/.test(token)) return Response.json({ error: "Inicia sesión de nuevo." }, { status: 401 });
     const found = await db.rpc("mcp_use_token", { p_hash: await sha256(token) });
     if (found.error) throw found.error;
     const grant = found.data?.[0];
-    if (!grant) return Response.json({ error: "Enlace no válido o revocado." }, { status: 401 });
+    if (!grant) return Response.json({ error: "Acceso caducado o revocado. Inicia sesión de nuevo." }, { status: 401 });
     if (grant.calls > 60) return Response.json({ error: "Demasiadas llamadas. Espera un minuto." }, { status: 429 });
     const body = await req.text();
     if (body.length > 1_200_000) return Response.json({ error: "Petición demasiado grande." }, { status: 413 });
