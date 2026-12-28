@@ -66,3 +66,11 @@ body.workspace-active { display: block; margin: 0; }
 .consent h1 { font-size: 1.35rem; overflow-wrap: anywhere; }
 .consent p { overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
+
+/* Chat del equipo */
+#chatView { flex-direction: column; gap: 10px; }
+#chatView:not([hidden]) { display: flex; }
+#chatView summary { cursor: pointer; font-weight: 700; }
+#memoryForm, #memoryForm label { display: flex; flex-direction: column; gap: 6px; }
+.member { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bubble-author { display: block; font-size: .8rem; color: var(--purple-bright); }
