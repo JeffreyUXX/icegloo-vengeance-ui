@@ -46,3 +46,17 @@ body.workspace-active { display: block; margin: 0; }
   .nav button { flex: 1; text-align: center; padding: 11px 4px; }
   .content { padding: 14px; }
 }
+#chatView .box { display: flex; flex-direction: column; gap: 10px; }
+#chatList { height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.bubble { max-width: 85%; padding: 9px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble--user { align-self: flex-end; background: #8b3fd6; color: #fff; }
+.bubble--assistant { align-self: flex-start; border: 1px solid var(--line); }
+#chatForm { display: flex; gap: 8px; }
+#chatForm .input { flex: 1; min-width: 0; resize: none; }
+#mcpForm { display: grid; gap: 10px; margin-bottom: 14px; }
+#mcpForm label { display: grid; gap: 5px; }
+#mcpState { display: inline-block; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); }
+#mcpState[data-state="Conectado"] { color: #3fc48c; border-color: currentColor; }
+#mcpState[data-state="Error"] { color: #e8607a; border-color: currentColor; }
+.tool-list { padding-left: 18px; overflow-wrap: anywhere; }
+.tool-list small { display: block; color: var(--muted); margin-bottom: 8px; }

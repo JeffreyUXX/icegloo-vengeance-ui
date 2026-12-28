@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { store: "Store", studio: "Studio", mcp: "MCP", settings: "Ajustes" };
+  const VIEWS = { store: "Store", studio: "Studio", chat: "Chat", mcp: "MCP", settings: "Ajustes" };
   const prefs = {
     get: (name, fallback) => { try { return localStorage.getItem("icegloo-" + name) ?? fallback; } catch { return fallback; } },
     set: (name, value) => { try { localStorage.setItem("icegloo-" + name, value); } catch {} }
@@ -63,6 +63,7 @@ mostrar();
     }
     byId("viewTitle").textContent = VIEWS[view];
     if (view === "store") window.IceStore?.load();
+    window.IceMcp?.show(view);
     if (view === "studio") requestAnimationFrame(() => state.editor?.refresh());
   }
 
@@ -400,6 +401,7 @@ mostrar();
   function unmount() {
     clearTimeout(state.timer);
     clearInterval(state.poll);
+    window.IceMcp?.reset();
     Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, base: null, dirty: false });
     byId("teamDialog").hidden = true;
     state.loading = true;

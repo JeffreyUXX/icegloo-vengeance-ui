@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09070f">
   <meta name="description" content="IceGloo: tu espacio digital, con acceso protegido.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob:; style-src-attr 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob:; connect-src 'self' https://uwqmmnlxapcxejtnnhzs.supabase.co wss://uwqmmnlxapcxejtnnhzs.supabase.co; frame-src 'self' blob:; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; manifest-src 'self'; worker-src 'self' blob:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob:; style-src-attr 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob:; connect-src 'self' https://ptwlwzbhjwdrreeyiisu.supabase.co https://uwqmmnlxapcxejtnnhzs.supabase.co wss://uwqmmnlxapcxejtnnhzs.supabase.co; frame-src 'self' blob:; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; manifest-src 'self'; worker-src 'self' blob:">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icegloo-icon-192.png">
   <link rel="apple-touch-icon" href="assets/icegloo-icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -28,6 +28,7 @@
   <script defer src="config.js"></script>
   <script defer src="sandbox.js"></script>
   <script defer src="store.js"></script>
+  <script defer src="mcp.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -165,6 +166,7 @@
       <strong>IceGloo.</strong>
       <button type="button" data-view="store">Store</button>
       <button type="button" data-view="studio">Studio</button>
+      <button type="button" data-view="chat">Chat</button>
       <button type="button" data-view="mcp">MCP</button>
       <button type="button" data-view="settings">Ajustes</button>
     </nav>
@@ -211,7 +213,30 @@
         </div>
       </section>
 
-      <section id="mcpView" class="view" hidden><div class="box"><h2>Próximamente</h2><p class="muted">Estamos preparando la sección MCP.</p></div></section>
+      <section id="chatView" class="view" hidden>
+        <div class="box">
+          <strong>Mi conversación</strong>
+          <p class="muted">Todavía no hay un modelo de IA conectado: tus mensajes se guardan, pero nadie responde aún. El chat está preparado para añadirlo después.</p>
+          <div id="chatList" aria-live="polite"></div>
+          <span id="chatStatus" class="muted" role="status"></span>
+          <form id="chatForm"><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+        </div>
+      </section>
+
+      <section id="mcpView" class="view" hidden>
+        <form id="mcpForm" class="box" novalidate>
+          <label>Nombre de la conexión<input id="mcpName" class="input" type="text" maxlength="60" autocomplete="off"></label>
+          <label>URL del servidor MCP<input id="mcpUrl" class="input" type="url" maxlength="500" placeholder="https://ejemplo.com/mcp" autocomplete="off"></label>
+          <p class="muted">Transporte: Streamable HTTP. Solo servidores públicos sin autenticación.</p>
+          <div><span id="mcpState" data-state="Sin configurar">Sin configurar</span></div>
+          <span id="mcpDetail" role="status"></span>
+          <div id="mcpResult"></div>
+          <div class="row"><button id="mcpTest" class="btn btn--main" type="submit">Probar conexión</button><button id="mcpSave" class="btn" type="button" disabled>Guardar conexión</button></div>
+        </form>
+        <h2>Conexiones guardadas</h2>
+        <p id="mcpListStatus" class="muted" role="status"></p>
+        <div id="mcpList" class="store-grid"></div>
+      </section>
 
       <section id="settingsView" class="view" hidden>
         <div class="box">
