@@ -172,9 +172,14 @@
       <h1 id="viewTitle">Store</h1>
 
       <section id="storeView" class="view">
+        <div id="storeTabs" class="files" role="group" aria-label="Apartados">
+          <button type="button" class="file-chip" data-tab="web">Páginas</button>
+          <button type="button" class="file-chip" data-tab="juego">Juegos</button>
+          <button type="button" class="file-chip" data-tab="apk">APK</button>
+          <button type="button" class="file-chip" data-tab="mine">Mis publicaciones</button>
+        </div>
         <div class="row">
           <input id="storeSearch" class="input" type="search" placeholder="Buscar…" aria-label="Buscar en la Store">
-          <select id="storeFilter" class="input" aria-label="Filtrar"><option value="all">Todo</option><option value="web">Páginas</option><option value="juego">Juegos</option><option value="apk">APK</option><option value="mine">Mis publicaciones</option></select>
           <button id="uploadApkButton" class="btn" type="button">Subir APK</button>
         </div>
         <p id="storeStatus" class="muted" role="status"></p>
@@ -185,6 +190,9 @@
         <div class="row">
           <select id="projectSelect" class="input" aria-label="Proyecto"></select>
           <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
+          <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
+          <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
+          <button id="teamButton" class="btn" type="button" hidden>👥 Equipo</button>
           <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar</button>
         </div>
         <div class="row"><input id="projectName" class="input" type="text" maxlength="80" aria-label="Nombre del proyecto"><span id="saveState" role="status"></span></div>
@@ -201,10 +209,6 @@
           <button id="runButton" class="btn btn--main" type="button">▶ Ejecutar</button>
           <button id="publishButton" class="btn" type="button">Publicar</button>
         </div>
-        <div id="previewPane" hidden>
-          <div class="row"><strong>Vista previa</strong><button id="closePreviewButton" class="btn" type="button">Cerrar</button><span id="previewError" class="error" role="status"></span></div>
-          <div id="previewHost"></div>
-        </div>
       </section>
 
       <section id="mcpView" class="view" hidden><div class="box"><h2>Próximamente</h2><p class="muted">Estamos preparando la sección MCP.</p></div></section>
@@ -214,6 +218,10 @@
           <p class="muted">Cuenta</p><p id="settingsEmail"></p>
           <div class="row"><label>Tema <select id="themeSelect" class="input"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label></div>
           <div class="row"><label>Letra del editor <select id="fontSelect" class="input"><option value="12">Pequeña</option><option value="14">Normal</option><option value="17">Grande</option></select></label></div>
+          <label class="check"><input id="wrapCheck" type="checkbox"> Ajustar líneas largas en el editor</label>
+          <label class="check"><input id="numbersCheck" type="checkbox"> Mostrar números de línea</label>
+          <label class="check"><input id="fullscreenCheck" type="checkbox"> Abrir siempre en pantalla completa</label>
+          <div class="row"><button id="clearDataButton" class="btn" type="button">Borrar datos guardados de las páginas</button><span id="settingsStatus" class="muted" role="status"></span></div>
           <button id="signOutButton" class="btn btn--danger" type="button">Cerrar sesión</button>
           <p id="accountStatus" role="status"></p>
         </div>
@@ -227,6 +235,12 @@
       <label>Nombre<input id="publishName" class="input" type="text" maxlength="60"></label>
       <label>Descripción<textarea id="publishDescription" class="input" rows="3" maxlength="1000"></textarea></label>
       <label>Tipo<select id="publishCategory" class="input"><option value="web">Página</option><option value="juego">Juego</option></select></label>
+      <label>Versión<input id="publishVersion" class="input" type="text" maxlength="20" placeholder="1.0"></label>
+      <label>Icono (imagen, máximo 1 MB)<input id="iconInput" class="input" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div id="pageOptions">
+        <label>Orientación<select id="publishOrientation" class="input"><option value="any">Automática</option><option value="portrait">Vertical</option><option value="landscape">Horizontal</option></select></label>
+        <label class="check"><input id="publishFullscreen" type="checkbox"> Abrir en pantalla completa</label>
+      </div>
       <label id="apkField">Archivo APK (máximo 50 MB)<input id="apkInput" class="input" type="file" accept=".apk"></label>
       <p class="muted">Todo lo que publiques será visible para cualquiera: no incluyas claves secretas.</p>
       <p id="publishError" class="error" role="status"></p>
@@ -237,8 +251,22 @@
   </div>
 
   <div id="player" hidden>
-    <header><button id="closePlayerButton" class="btn" type="button">← Volver</button><strong id="playerTitle"></strong><span id="playerStatus" class="error" role="status"></span></header>
     <div id="playerHost"></div>
+    <button id="closePlayerButton" type="button" aria-label="Volver">←</button>
+    <p id="playerStatus" role="status"></p>
+  </div>
+
+  <div id="teamDialog" class="overlay" hidden>
+    <form id="teamForm" class="box">
+      <h2>Equipo del proyecto</h2>
+      <p class="muted">Quien invites podrá ver y editar este proyecto al entrar a IceGloo con ese correo. No se envía ningún email: avísale tú.</p>
+      <ul id="memberList"></ul>
+      <label id="inviteField">Correo de la persona<input id="memberEmail" class="input" type="email" maxlength="254" autocomplete="off"></label>
+      <p id="teamError" class="error" role="status"></p>
+      <button id="inviteButton" class="btn btn--main" type="submit">Invitar</button>
+      <button id="leaveTeamButton" class="btn btn--danger" type="button">Salir del equipo</button>
+      <button id="closeTeamButton" class="btn" type="button">Cerrar</button>
+    </form>
   </div>
 </body>
 </html>

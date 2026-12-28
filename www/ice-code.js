@@ -44,7 +44,8 @@ mostrar();
 `
   };
 
-  const state = { client: null, user: null, projects: [], project: null, file: null, editor: null, timer: null, dirty: false, saving: Promise.resolve(true), loading: false };
+  const FIELDS = "id, owner_id, name, files, main_file, is_team, updated_at";
+  const state = { client: null, user: null, projects: [], project: null, file: null, editor: null, timer: null, poll: null, base: null, dirty: false, saving: Promise.resolve(true), loading: false };
 
   function status(message, tone = "info") {
     byId("saveState").textContent = message;
@@ -94,7 +95,15 @@ mostrar();
   }
 
   function renderProjects() {
-    byId("projectSelect").replaceChildren(...state.projects.map((project) => new Option(project.name, project.id)));
+    const group = (label, list) => {
+      const node = document.createElement("optgroup");
+      node.label = label;
+      node.append(...list.map((project) => new Option(project.name, project.id)));
+      return node;
+    };
+    const solo = state.projects.filter((project) => !project.is_team);
+    const team = state.projects.filter((project) => project.is_team);
+    byId("projectSelect").replaceChildren(group("Míos", solo), ...(team.length ? [group("Team", team)] : []));
     byId("projectSelect").value = state.project.id;
     byId("projectName").value = state.project.name;
   }
@@ -123,46 +132,148 @@ mostrar();
     state.timer = setTimeout(save, 800);
   }
 
+  const snapshot = (project) => ({ name: project.name, main_file: project.main_file, files: { ...project.files } });
+
+  // Une lo que llega del servidor sin tocar lo que aquí aún no se ha guardado.
+  function merge(remote) {
+    const { project, base } = state;
+    const current = state.file;
+    const before = project.files[current];
+    for (const name of new Set([...Object.keys(base.files), ...Object.keys(remote.files)])) {
+      if (project.files[name] !== base.files[name]) continue;
+      if (name in remote.files) project.files[name] = remote.files[name]; else delete project.files[name];
+    }
+    if (project.name === base.name) project.name = remote.name;
+    if (project.main_file === base.main_file) project.main_file = remote.main_file;
+    project.updated_at = remote.updated_at;
+    state.base = snapshot(remote);
+    renderProjects();
+    if (!(current in project.files)) openFile(mainFile());
+    else if (project.files[current] !== before) {
+      const cursor = state.editor?.getCursor();
+      openFile(current);
+      if (cursor) state.editor.setCursor(cursor);
+    } else renderFiles();
+  }
+
   function save() {
     clearTimeout(state.timer);
     state.saving = state.saving.then(async () => {
-      const { project, client, user } = state;
+      const { project, client, base } = state;
       if (!state.dirty || !project || !client) return true;
       state.dirty = false;
       status("Guardando…", "pending");
-      const { error } = await client.from("ice_code_projects")
-        .update({ name: project.name.trim() || "Sin nombre", files: project.files, main_file: project.main_file, updated_at: new Date().toISOString() })
-        .eq("id", project.id).eq("owner_id", user.id).select("id").single();
-      if (error) {
+      const sent = snapshot(project);
+      const changes = Object.fromEntries(Object.entries(sent.files).filter(([name, content]) => base.files[name] !== content));
+      const removed = Object.keys(base.files).filter((name) => !(name in sent.files));
+      const { data, error } = await client.rpc("save_ice_project", {
+        p_id: project.id, p_set: changes, p_delete: removed,
+        p_name: sent.name === base.name ? null : sent.name.trim() || "Sin nombre",
+        p_main: sent.main_file === base.main_file ? null : sent.main_file
+      });
+      if (error || !data?.[0]) {
         state.dirty = true;
-        status("No se pudo guardar (conexión o más de 2 MB)", "error");
+        status("No se pudo guardar (conexión, permiso o más de 2 MB)", "error");
         return false;
       }
+      if (state.project !== project) return true;
+      state.base = sent;
+      merge(data[0]);
       if (!state.dirty) status("Guardado", "success");
       return true;
     }).catch(() => { state.dirty = true; status("No se pudo guardar", "error"); return false; });
     return state.saving;
   }
 
+  // En proyectos Team se traen los cambios de los demás cada pocos segundos.
+  async function pull() {
+    const { project, client } = state;
+    if (!project?.is_team || document.hidden || byId("studioView").hidden) return;
+    const { data } = await client.from("ice_code_projects").select("updated_at").eq("id", project.id).maybeSingle();
+    if (state.project !== project) return;
+    if (!data) { status("Ya no tienes acceso a este proyecto", "error"); return; }
+    if (data.updated_at === project.updated_at) return;
+    const full = await client.from("ice_code_projects").select(FIELDS).eq("id", project.id).maybeSingle();
+    if (full.data && state.project === project) { merge(full.data); status("Actualizado por el equipo", "success"); }
+  }
+
   async function openProject(project) {
     if (state.project && state.project !== project && !(await save())) { renderProjects(); return; }
+    if (project.is_team) {
+      const { data } = await state.client.from("ice_code_projects").select(FIELDS).eq("id", project.id).maybeSingle();
+      if (data) Object.assign(project, data);
+    }
     state.project = project;
+    state.base = snapshot(project);
+    state.dirty = false;
     prefs.set("project", project.id);
-    if (!Object.keys(project.files).length) project.files = { ...STARTER };
+    if (!Object.keys(project.files).length) { project.files = { ...STARTER }; state.dirty = true; }
     renderProjects();
-    closePreview();
+    const mine = project.owner_id === state.user.id;
+    byId("teamButton").hidden = !project.is_team;
+    byId("deleteProjectButton").hidden = !mine;
+    byId("publishButton").hidden = !mine;
     const last = prefs.get("file:" + project.id);
     openFile(last in project.files ? last : mainFile());
     status("Guardado", "success");
   }
 
-  async function createProject(name) {
+  async function createProject(name, { team = false, files = STARTER, main = "index.html" } = {}) {
     const { data, error } = await state.client.from("ice_code_projects")
-      .insert({ owner_id: state.user.id, name, files: STARTER, main_file: "index.html" })
-      .select("id, name, files, main_file").single();
+      .insert({ owner_id: state.user.id, name, files, main_file: main, is_team: team })
+      .select(FIELDS).single();
     if (error) { status("No se pudo crear el proyecto", "error"); return; }
     state.projects.unshift(data);
     await openProject(data);
+  }
+
+  async function showTeam() {
+    const { project, client, user } = state;
+    const mine = project.owner_id === user.id;
+    byId("teamError").textContent = "";
+    byId("inviteField").hidden = byId("inviteButton").hidden = !mine;
+    byId("leaveTeamButton").hidden = mine;
+    byId("teamDialog").hidden = false;
+    const { data, error } = await client.from("ice_code_members").select("email").eq("project_id", project.id).order("email");
+    if (error) { byId("teamError").textContent = "No se pudo cargar el equipo."; return; }
+    byId("memberList").replaceChildren(...data.map(({ email }) => {
+      const row = document.createElement("li");
+      row.textContent = email;
+      if (mine) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn btn--danger";
+        remove.textContent = "Quitar";
+        remove.addEventListener("click", async () => {
+          await client.from("ice_code_members").delete().eq("project_id", project.id).eq("email", email);
+          showTeam();
+        });
+        row.append(remove);
+      }
+      return row;
+    }));
+  }
+
+  async function invite(event) {
+    event.preventDefault();
+    const email = byId("memberEmail").value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { byId("teamError").textContent = "Escribe un correo válido."; return; }
+    const { error } = await state.client.from("ice_code_members").insert({ project_id: state.project.id, email });
+    if (error) { byId("teamError").textContent = "No se pudo invitar (¿ya está en el equipo?)."; return; }
+    byId("memberEmail").value = "";
+    showTeam();
+  }
+
+  async function leaveTeam() {
+    if (!confirm("¿Salir de este equipo?")) return;
+    const { project, client, user } = state;
+    await save();
+    const { error } = await client.from("ice_code_members").delete().eq("project_id", project.id).eq("email", user.email.toLowerCase());
+    if (error) { byId("teamError").textContent = "No se pudo salir."; return; }
+    byId("teamDialog").hidden = true;
+    state.projects = state.projects.filter((item) => item !== project);
+    state.project = null;
+    if (state.projects.length) await openProject(state.projects[0]); else await createProject("Mi sitio");
   }
 
   async function deleteProject() {
@@ -231,20 +342,7 @@ mostrar();
   }
 
   function preview() {
-    byId("previewPane").hidden = false;
-    byId("previewError").textContent = "";
-    window.IceSandbox.run(byId("previewHost"), {
-      id: "project-" + state.project.id,
-      files: { ...state.project.files },
-      entry: mainFile(),
-      onError: (message) => { byId("previewError").textContent = message; }
-    });
-    byId("previewPane").scrollIntoView({ behavior: "smooth" });
-  }
-
-  function closePreview() {
-    window.IceSandbox.stop(byId("previewHost"));
-    byId("previewPane").hidden = true;
+    window.IceStore.runPreview({ id: "project-" + state.project.id, files: { ...state.project.files }, entry: mainFile() });
   }
 
   function startEditor() {
@@ -266,6 +364,11 @@ mostrar();
     document.documentElement.style.setProperty("--editor-size", prefs.get("font", "14") + "px");
     byId("themeSelect").value = prefs.get("theme", "dark");
     byId("fontSelect").value = prefs.get("font", "14");
+    byId("wrapCheck").checked = prefs.get("wrap", "1") === "1";
+    byId("numbersCheck").checked = prefs.get("numbers", "1") === "1";
+    byId("fullscreenCheck").checked = prefs.get("fullscreen", "0") === "1";
+    state.editor?.setOption("lineWrapping", byId("wrapCheck").checked);
+    state.editor?.setOption("lineNumbers", byId("numbersCheck").checked);
     state.editor?.refresh();
   }
 
@@ -283,19 +386,22 @@ mostrar();
     show(prefs.get("view", "store"));
     status("Cargando…", "pending");
     const { data, error } = await client.from("ice_code_projects")
-      .select("id, name, files, main_file").eq("owner_id", user.id).order("updated_at", { ascending: false });
+      .select(FIELDS).order("updated_at", { ascending: false });
     if (state.user?.id !== user.id) return;
     if (error) { status("No se pudieron cargar tus proyectos. Recarga la página.", "error"); return; }
     state.projects = data;
-    if (!data.length) { await createProject("Mi primer sitio"); return; }
+    clearInterval(state.poll);
+    state.poll = setInterval(pull, 5000);
+    if (!data.some((project) => project.owner_id === user.id)) { await createProject("Mi primer sitio"); return; }
     const last = prefs.get("project");
     await openProject(data.find((project) => project.id === last) || data[0]);
   }
 
   function unmount() {
     clearTimeout(state.timer);
-    closePreview();
-    Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, dirty: false });
+    clearInterval(state.poll);
+    Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, base: null, dirty: false });
+    byId("teamDialog").hidden = true;
     state.loading = true;
     state.editor?.setValue("");
     state.loading = false;
@@ -321,7 +427,26 @@ mostrar();
   byId("importInput").addEventListener("change", (event) => importFiles([...event.target.files]).then(() => { event.target.value = ""; }));
   byId("mainSelect").addEventListener("change", (event) => { state.project.main_file = event.target.value; renderFiles(); changed(); });
   byId("runButton").addEventListener("click", preview);
-  byId("closePreviewButton").addEventListener("click", closePreview);
+  byId("newTeamButton").addEventListener("click", () => {
+    const name = prompt("Nombre del proyecto Team", "Proyecto en equipo")?.trim().slice(0, 80);
+    if (name) createProject(name, { team: true }).then(() => state.project?.is_team && showTeam());
+  });
+  byId("duplicateProjectButton").addEventListener("click", () => {
+    const { project } = state;
+    if (project) createProject(("Copia de " + project.name).slice(0, 80), { files: { ...project.files }, main: mainFile() });
+  });
+  byId("teamButton").addEventListener("click", showTeam);
+  byId("teamForm").addEventListener("submit", invite);
+  byId("leaveTeamButton").addEventListener("click", leaveTeam);
+  byId("closeTeamButton").addEventListener("click", () => { byId("teamDialog").hidden = true; });
+  for (const [box, name] of [["wrapCheck", "wrap"], ["numbersCheck", "numbers"], ["fullscreenCheck", "fullscreen"]]) {
+    byId(box).addEventListener("change", (event) => { prefs.set(name, event.target.checked ? "1" : "0"); applySettings(); });
+  }
+  byId("clearDataButton").addEventListener("click", () => {
+    if (!confirm("¿Borrar lo que las páginas guardaron en este dispositivo?")) return;
+    for (const key of Object.keys(localStorage)) if (key.startsWith("icegloo-app-storage:")) localStorage.removeItem(key);
+    byId("settingsStatus").textContent = "Datos borrados.";
+  });
   byId("publishButton").addEventListener("click", async () => {
     if (state.project && await save()) window.IceStore.publishDialog({ project: state.project, entry: mainFile() });
   });

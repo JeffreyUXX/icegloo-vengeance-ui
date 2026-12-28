@@ -12,6 +12,7 @@ window.IceSandbox = (() => {
     frame.title = "Página en ejecución";
     // Nunca añadir allow-same-origin: daría acceso a la sesión de IceGloo.
     frame.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock");
+    frame.setAttribute("allow", "fullscreen; autoplay; gamepad");
     frame.src = "runner.html";
     container.append(frame);
     running.set(container, { frame, id, files, entry, onError });

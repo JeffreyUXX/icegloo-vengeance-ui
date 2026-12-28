@@ -5,6 +5,8 @@
   const LABELS = { web: "Página", juego: "Juego", apk: "APK" };
   let items = [];
   let draft = null;
+  let tab = "web";
+  try { tab = localStorage.getItem("icegloo-store-tab") || "web"; } catch {}
 
   const client = () => window.iceClient;
   const fileUrl = (path) => client().storage.from("store").getPublicUrl(path).data.publicUrl;
@@ -32,15 +34,23 @@
 
   function render() {
     const query = byId("storeSearch").value.trim().toLowerCase();
-    const filter = byId("storeFilter").value;
     const me = window.IceCode?.user?.id;
     const shown = items.filter((item) =>
-      (filter === "all" || (filter === "mine" ? item.owner_id === me : item.category === filter)) &&
+      (tab === "mine" ? item.owner_id === me : item.category === tab) &&
       (item.title + " " + item.description).toLowerCase().includes(query));
+    for (const chip of byId("storeTabs").children) chip.classList.toggle("is-active", chip.dataset.tab === tab);
+    byId("uploadApkButton").hidden = tab !== "apk" && tab !== "mine";
     byId("storeStatus").textContent = shown.length ? "" : "Aún no hay publicaciones aquí.";
     byId("storeList").replaceChildren(...shown.map((item) => {
       const card = element("article", "store-card");
+      if (item.images?.[0]) {
+        const icon = element("img", "app-icon");
+        icon.alt = "";
+        icon.src = fileUrl(item.images[0]);
+        card.append(icon);
+      }
       card.append(element("span", "tag", LABELS[item.category] || item.category), element("h3", "", item.title));
+      if (item.version) card.append(element("small", "", "Versión " + item.version + " · "));
       if (item.description) card.append(element("p", "", item.description));
       card.append(element("small", "", `★ ${item.rating} (${item.votes}) · ${item.downloads} usos`));
       const actions = element("div", "row");
@@ -85,10 +95,36 @@
     play(item);
   }
 
-  async function play(item) {
+  // Abre el visor sin marcos. Debe llamarse desde el toque del usuario para permitir pantalla completa.
+  function openViewer({ fullscreen = false, orientation = "any" } = {}) {
     byId("player").hidden = false;
-    byId("playerTitle").textContent = item.title;
     byId("playerStatus").textContent = "Abriendo…";
+    // El botón atrás del teléfono cierra el visor.
+    if (!history.state?.viewer) history.pushState({ viewer: true }, "");
+    let always = false;
+    try { always = localStorage.getItem("icegloo-fullscreen") === "1"; } catch {}
+    if (fullscreen || always || orientation !== "any") {
+      byId("player").requestFullscreen?.().then(() => {
+        if (orientation !== "any") screen.orientation?.lock?.(orientation).catch(() => {});
+      }).catch(() => {});
+    }
+  }
+
+  function show({ id, files, entry }) {
+    byId("playerStatus").textContent = "";
+    window.IceSandbox.run(byId("playerHost"), {
+      id, files, entry,
+      onError: (message) => { byId("playerStatus").textContent = message; }
+    });
+  }
+
+  function runPreview(app) {
+    openViewer();
+    show(app);
+  }
+
+  async function play(item) {
+    openViewer(item);
     try {
       const files = Object.fromEntries(await Promise.all(item.files.map(async ({ name, path }) => {
         const response = await fetch(fileUrl(path));
@@ -96,11 +132,7 @@
         return [name, await response.text()];
       })));
       if (byId("player").hidden) return;
-      byId("playerStatus").textContent = "";
-      window.IceSandbox.run(byId("playerHost"), {
-        id: item.id, files, entry: item.main_file || item.files[0].name,
-        onError: (message) => { byId("playerStatus").textContent = message; }
-      });
+      show({ id: item.id, files, entry: item.main_file || item.files[0].name });
     } catch {
       byId("playerStatus").textContent = "No se pudieron descargar los archivos.";
     }
@@ -113,10 +145,16 @@
     if (data && data.category !== "apk") use(data);
   }
 
-  function closePlayer() {
+  function hideViewer() {
+    if (byId("player").hidden) return;
     window.IceSandbox.stop(byId("playerHost"));
     byId("player").hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (location.hash.startsWith("#app=")) history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  function closePlayer() {
+    if (history.state?.viewer) history.back(); else hideViewer();
   }
 
   // Con proyecto publica una página; sin proyecto publica un archivo .apk.
@@ -126,6 +164,7 @@
     byId("publishError").textContent = "";
     byId("publishTitle").textContent = project ? "Publicar página" : "Publicar APK";
     byId("apkField").hidden = Boolean(project);
+    byId("pageOptions").hidden = !project;
     byId("publishCategory").closest("label").hidden = !project;
     byId("publishName").value = project ? project.name.slice(0, 60) : "";
     byId("unpublishButton").hidden = true;
@@ -139,6 +178,9 @@
     byId("publishName").value = data.title;
     byId("publishDescription").value = data.description;
     byId("publishCategory").value = data.category;
+    byId("publishVersion").value = data.version || "";
+    byId("publishOrientation").value = data.orientation || "any";
+    byId("publishFullscreen").checked = Boolean(data.fullscreen);
     byId("unpublishButton").hidden = false;
   }
 
@@ -150,6 +192,8 @@
     const fail = (text) => { byId("publishError").textContent = text; };
     if (!title) return fail("Escribe un nombre.");
     if (!project && !/\.apk$/i.test(apk?.name || "")) return fail("Elige un archivo .apk.");
+    const icon = byId("iconInput").files[0];
+    if (icon && icon.size > 1024 * 1024) return fail("El icono pasa de 1 MB.");
     if (apk && apk.size > 50 * 1024 * 1024) return fail("El APK pasa de 50 MB.");
 
     byId("publishSubmit").disabled = true;
@@ -169,17 +213,28 @@
         if (error) throw error;
         uploaded.push({ name, path });
       }
+      let images = existing?.images || [];
+      if (icon) {
+        const path = `${folder}/icon`;
+        const { error: iconError } = await client().storage.from("store").upload(path, icon, { contentType: icon.type });
+        if (iconError) throw iconError;
+        uploaded.push({ name: "", path });
+        images = [path];
+      }
       const row = {
+        images, version: byId("publishVersion").value.trim(),
+        orientation: project ? byId("publishOrientation").value : "any",
+        fullscreen: Boolean(project) && byId("publishFullscreen").checked,
         title, description: byId("publishDescription").value.trim(),
         category: project ? byId("publishCategory").value : "apk",
-        files: uploaded, main_file: project ? entry : null, project_id: project?.id ?? null
+        files: uploaded.filter((file) => file.name), main_file: project ? entry : null, project_id: project?.id ?? null
       };
       const query = existing
         ? client().from("store_items").update(row).eq("id", existing.id)
         : client().from("store_items").insert(row);
       const { error } = await query.select("id").single();
       if (error) throw error;
-      if (existing) await client().storage.from("store").remove(existing.files.map((file) => file.path));
+      if (existing) await client().storage.from("store").remove([...existing.files.map((file) => file.path), ...(icon ? existing.images || [] : [])]);
       byId("publishDialog").hidden = true;
       document.querySelector('[data-view="store"]').click();
     } catch (error) {
@@ -194,19 +249,24 @@
     if (!confirm(`¿Quitar "${item.title}" de la Store?`)) return;
     const { error } = await client().from("store_items").delete().eq("id", item.id);
     if (error) { byId("storeStatus").textContent = "No se pudo despublicar."; return; }
-    await client().storage.from("store").remove(item.files.map((file) => file.path));
+    await client().storage.from("store").remove([...item.files.map((file) => file.path), ...(item.images || [])]);
     byId("publishDialog").hidden = true;
     load();
   }
 
   byId("storeSearch").addEventListener("input", render);
-  byId("storeFilter").addEventListener("change", render);
+  for (const chip of byId("storeTabs").children) chip.addEventListener("click", () => {
+    tab = chip.dataset.tab;
+    try { localStorage.setItem("icegloo-store-tab", tab); } catch {}
+    render();
+  });
   byId("uploadApkButton").addEventListener("click", () => publishDialog());
   byId("publishForm").addEventListener("submit", submit);
   byId("cancelPublishButton").addEventListener("click", () => { byId("publishDialog").hidden = true; });
   byId("unpublishButton").addEventListener("click", () => unpublish(draft.existing));
   byId("closePlayerButton").addEventListener("click", closePlayer);
   window.addEventListener("hashchange", openFromHash);
+  window.addEventListener("popstate", hideViewer);
 
-  window.IceStore = { load, publishDialog, openFromHash };
+  window.IceStore = { load, publishDialog, openFromHash, runPreview };
 })();
