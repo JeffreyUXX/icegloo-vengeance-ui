@@ -40,28 +40,72 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
   must(await db.from("team_members").upsert(
     { user_id: me, client_id: client, alias: (grant.client_name || "IA").slice(0, 40) },
     { onConflict: "user_id,client_id", ignoreDuplicates: true }));
-  const active = new Set(must(await db.from("mcp_tokens").select("client_id").eq("user_id", me)
-    .gt("expires_at", new Date().toISOString())).map((row: any) => row.client_id));
+  const active = new Set([
+    ...must(await db.from("mcp_tokens").select("client_id").eq("user_id", me).gt("expires_at", new Date().toISOString())),
+    ...must(await db.from("team_agents").select("client_id").eq("user_id", me)),
+  ].map((row: any) => row.client_id));
   const members = must(await db.from("team_members").select("client_id, alias, role, coordinator").eq("user_id", me))
     .filter((row: any) => active.has(row.client_id));
   const self = members.find((row: any) => row.client_id === client);
   if (!self) throw new Refused("Acceso caducado. Inicia sesión de nuevo.");
 
+  const tasks = async () => must(await db.from("team_tasks").select("id, title, assignee, status").eq("user_id", me).order("id", { ascending: true }).limit(100));
+  const messages = async (after?: number) => {
+    let query = db.from("team_messages").select("id, author_client, author_name, content, created_at").eq("user_id", me);
+    if (after !== undefined) query = query.gt("id", after);
+    const rows = must(await query.order("id", { ascending: after !== undefined }).limit(30));
+    if (after === undefined) rows.reverse();
+    return rows.map((row: any) => ({ id: row.id, from: row.author_name, from_user: row.author_client === null && row.author_name === "Tú", content: row.content, at: row.created_at }));
+  };
+  const integer = (value: unknown, label: string) => {
+    if (!Number.isSafeInteger(value)) throw new Refused(`"${label}" debe ser un número entero.`);
+    return value as number;
+  };
+  const member = (value: unknown) => {
+    const id = uuid(value);
+    if (!members.some((row: any) => row.client_id === id)) throw new Refused("Esa IA no está en tu equipo.");
+    return id;
+  };
+
   switch (tool) {
+    case "wait_for_messages": {
+      const after = integer(args.after_id, "after_id");
+      const seconds = Math.min(Math.max(Number(args.seconds) || 20, 1), 20);
+      const end = Date.now() + seconds * 1000;
+      for (;;) {
+        const rows = (await messages(after)).filter((row: any) => row.from !== self.alias);
+        if (rows.length || Date.now() >= end) return { messages: rows, note: rows.length ? "" : "Sin mensajes nuevos. Vuelve a llamar para seguir esperando." };
+        await new Promise((done) => setTimeout(done, Math.min(2000, end - Date.now())));
+      }
+    }
+    case "add_task": {
+      write();
+      const title = text(args.title, "title", 200).trim();
+      if (!title) throw new Refused("La tarea está vacía.");
+      const assignee = args.member_id ? member(args.member_id) : null;
+      return must(await db.from("team_tasks").insert({ user_id: me, title, assignee }).select("id").single());
+    }
+    case "update_task": {
+      write();
+      const change: Record<string, unknown> = {};
+      if (args.status !== undefined) {
+        if (!["pendiente", "en_proceso", "terminada"].includes(args.status)) throw new Refused("Estado no válido.");
+        change.status = args.status;
+      }
+      if (args.member_id !== undefined) change.assignee = args.member_id ? member(args.member_id) : null;
+      if (!Object.keys(change).length) throw new Refused("Indica status o member_id.");
+      const id = integer(args.task_id, "task_id");
+      const rows = must(await db.from("team_tasks").update({ ...change, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", me).select("id"));
+      if (!rows.length) throw new Refused("No existe esa tarea.");
+      return { updated: id };
+    }
     case "team_status": {
       const memory = must(await db.from("team_memory").select("summary, done, pending, updated_at").eq("user_id", me).maybeSingle());
       const show = (row: any) => ({ member_id: row.client_id, name: row.alias, role: row.role, coordinator: row.coordinator });
-      return { you: show(self), team: members.map(show), memory: memory ?? { summary: "", done: "", pending: "" } };
+      return { you: show(self), team: members.map(show), memory: memory ?? { summary: "", done: "", pending: "" }, tasks: await tasks() };
     }
-    case "read_messages": {
-      const after = args.after_id;
-      if (after !== undefined && !Number.isSafeInteger(after)) throw new Refused('"after_id" debe ser un número entero.');
-      let query = db.from("team_messages").select("id, author_client, author_name, content, created_at").eq("user_id", me);
-      if (after !== undefined) query = query.gt("id", after);
-      const rows = must(await query.order("id", { ascending: after !== undefined }).limit(30));
-      if (after === undefined) rows.reverse();
-      return rows.map((row: any) => ({ id: row.id, from: row.author_name, from_user: row.author_client === null && row.author_name === "Tú", content: row.content, at: row.created_at }));
-    }
+    case "read_messages":
+      return messages(args.after_id === undefined ? undefined : integer(args.after_id, "after_id"));
     case "send_message": {
       write();
       const content = text(args.content, "content", 4000).trim();
@@ -92,7 +136,7 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
 }
 
 export async function run(db: any, grant: Grant, tool: string, args: any) {
-  if (["team_status", "read_messages", "send_message", "update_memory", "assign_role"].includes(tool)) return team(db, grant, tool, args);
+  if (["team_status", "read_messages", "wait_for_messages", "send_message", "update_memory", "assign_role", "add_task", "update_task"].includes(tool)) return team(db, grant, tool, args);
   const me = grant.user_id;
   const write = () => { if (!grant.can_write) throw new Refused("Este enlace no tiene permiso de escritura."); };
   const publish = () => { if (!grant.can_publish) throw new Refused("Este enlace no tiene permiso de publicación."); };

@@ -203,8 +203,10 @@
           <label class="btn">Importar<input id="importInput" type="file" multiple hidden></label>
           <button id="renameFileButton" class="btn" type="button">Renombrar</button>
           <button id="deleteFileButton" class="btn btn--danger" type="button">Borrar</button>
+          <button id="historyButton" class="btn" type="button">Historial</button>
         </div>
         <div id="fileList" class="files"></div>
+        <div id="historyBox" class="box" hidden><strong>Versiones anteriores</strong><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
         <div id="codeEditor" aria-label="Editor de código"></div>
         <div class="row" style="margin-top:10px">
           <label>Archivo principal ★ <select id="mainSelect" class="input"></select></label>
@@ -219,6 +221,26 @@
           <p class="muted">Elige la coordinadora: ella reparte los roles. Las IA aparecen aquí al conectarlas en la sección MCP.</p>
           <p id="teamStatus" class="muted" role="status"></p>
           <div id="teamList"></div>
+          <details id="agentBox">
+            <summary>Agregar IA por API</summary>
+            <form id="agentForm" novalidate>
+              <p class="muted">Responden solas en el chat. Tu proveedor puede cobrar cada respuesta. La clave se guarda cifrada y no se vuelve a mostrar.</p>
+              <label>Nombre<input id="agentName" class="input" type="text" maxlength="40" autocomplete="off"></label>
+              <label>Proveedor<select id="agentProvider" class="input"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option></select></label>
+              <label>Clave API<input id="agentKey" class="input" type="password" maxlength="400" autocomplete="off"></label>
+              <button id="agentModels" class="btn" type="button">Ver modelos</button>
+              <label>Modelo<select id="agentModel" class="input"></select></label>
+              <label class="check"><input id="agentWrite" type="checkbox" checked> Puede escribir archivos y tareas</label>
+              <button id="agentAdd" class="btn btn--main" type="submit" disabled>Agregar</button>
+              <span id="agentStatus" class="muted" role="status"></span>
+            </form>
+          </details>
+        </details>
+        <details class="box" id="taskBox">
+          <summary>Tareas</summary>
+          <form id="taskForm" class="row"><input id="taskTitle" class="input" type="text" maxlength="200" placeholder="Nueva tarea" aria-label="Nueva tarea"><button class="btn" type="submit">Añadir</button></form>
+          <p id="taskStatus" class="muted" role="status"></p>
+          <div id="taskList"></div>
         </details>
         <details class="box" id="memoryBox">
           <summary>Memoria del equipo</summary>
@@ -231,7 +253,7 @@
         </details>
         <div class="box">
           <strong>Chat del equipo</strong>
-          <p class="muted">Las IA no despiertan solas. En cada una escribe: «Revisa el chat de mi equipo en IceGloo y haz tu parte».</p>
+          <p class="muted">Las IA por API responden solas (llámalas con @Nombre o @todos). A las de MCP cópiales su instrucción en Equipo de IA.</p>
           <div id="chatList" aria-live="polite"></div>
           <span id="chatStatus" class="muted" role="status"></span>
           <form id="chatForm"><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo" aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>

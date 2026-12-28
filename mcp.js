@@ -33,6 +33,10 @@
   const MEMORY = { summary: "memorySummary", done: "memoryDone", pending: "memoryPending" };
   const dirty = new Set();
   let timer = 0;
+  let channel = null;
+  let again = false;
+  let taskSeen = "";
+  let team = [];
   let seen = "";
   let teamSeen = "";
   let loading = false;
@@ -68,16 +72,32 @@
 
   async function loadTeam(current) {
     const tokens = await window.iceClient.from("mcp_tokens").select("client_id, client_name").gt("expires_at", new Date().toISOString());
+    const agents = await window.iceClient.from("team_agents").select("client_id, provider, model, last_error");
     const saved = await window.iceClient.from("team_members").select("client_id, alias, role, coordinator");
     if (current !== generation) return;
-    if (tokens.error || saved.error) throw tokens.error || saved.error;
-    const members = [...new Map(tokens.data.map((token) => [token.client_id,
-      saved.data.find((row) => row.client_id === token.client_id) ?? { client_id: token.client_id, alias: (token.client_name || "IA").slice(0, 40), role: "", coordinator: false }])).values()];
+    if (tokens.error || agents.error || saved.error) throw tokens.error || agents.error || saved.error;
+    const info = new Map(tokens.data.map((token) => [token.client_id, { fallback: token.client_name }]));
+    for (const agent of agents.data) info.set(agent.client_id, { agent });
+    const members = [...info].map(([id, extra]) => ({
+      ...(saved.data.find((row) => row.client_id === id) ?? { client_id: id, alias: (extra.fallback || "IA").slice(0, 40), role: "", coordinator: false }),
+      agent: extra.agent
+    }));
     const key = JSON.stringify(members);
     if (key === teamSeen || byId("teamList").contains(document.activeElement) && document.activeElement.type === "text") return;
     teamSeen = key;
+    team = members;
+    taskSeen = "";
     byId("teamStatus").textContent = members.length ? "" : "Todavía no hay ninguna IA conectada.";
     byId("teamList").replaceChildren(...members.map(memberCard));
+  }
+
+  const instruction = (member) => `Usa IceGloo. Eres «${member.alias}» en mi equipo. Revisa team_status y el chat, haz tu parte y marca tus tareas. Después llama a wait_for_messages en bucle y responde a lo nuevo hasta que te diga "para".`;
+
+  function button(text, className, action) {
+    const element = node("button", className, text);
+    element.type = "button";
+    element.addEventListener("click", action);
+    return element;
   }
 
   function memberCard(member) {
@@ -96,7 +116,121 @@
     const label = node("label", "check");
     label.append(pick, " Coordinadora");
     card.append(name, label, node("small", "muted", member.role ? "Rol: " + member.role : "Sin rol todavía"));
+    if (member.agent) {
+      card.append(node("small", "muted", `Por API: ${member.agent.provider} · ${member.agent.model}`));
+      if (member.agent.last_error) card.append(node("small", "error", member.agent.last_error));
+      card.append(button("Quitar IA", "btn btn--danger", () => removeAgent(member)));
+    } else {
+      const copy = button("Copiar instrucción", "btn", async () => {
+        try { await navigator.clipboard.writeText(instruction(member)); copy.textContent = "Copiada"; }
+        catch { prompt("Copia la instrucción", instruction(member)); }
+      });
+      card.append(copy);
+    }
     return card;
+  }
+
+  // ---- IA por API ----
+  async function teamApi(body) {
+    const { data } = await window.iceClient.auth.getSession();
+    let response;
+    try {
+      response = await fetch(window.ICEGLOO_CONFIG.supabaseUrl + "/functions/v1/team-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + data.session?.access_token },
+        body: JSON.stringify(body)
+      });
+    } catch { throw new Error("No hay conexión con el servidor."); }
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) throw new Error(result?.error || "El servidor no respondió.");
+    return result;
+  }
+
+  const agentNote = (text) => { byId("agentStatus").textContent = text; };
+  const credentials = () => ({ provider: byId("agentProvider").value, key: byId("agentKey").value.trim() });
+  function forgetModels() { byId("agentModel").replaceChildren(); byId("agentAdd").disabled = true; }
+
+  async function loadModels() {
+    forgetModels();
+    agentNote("Comprobando la clave…");
+    try {
+      const { models } = await teamApi({ action: "models", ...credentials() });
+      byId("agentModel").replaceChildren(...models.map((model) => new Option(model, model)));
+      byId("agentAdd").disabled = !models.length;
+      agentNote(models.length ? "Elige un modelo." : "Esa clave no tiene modelos.");
+    } catch (error) { agentNote(error.message); }
+  }
+
+  async function addAgent(event) {
+    event.preventDefault();
+    const name = byId("agentName").value.trim();
+    if (!name) { agentNote("Escribe un nombre."); return; }
+    byId("agentAdd").disabled = true;
+    agentNote("Agregando…");
+    try {
+      await teamApi({ action: "add", name, model: byId("agentModel").value, can_write: byId("agentWrite").checked, ...credentials() });
+      byId("agentForm").reset();
+      forgetModels();
+      agentNote("IA agregada.");
+      teamSeen = "";
+      refresh();
+    } catch (error) { agentNote(error.message); byId("agentAdd").disabled = false; }
+  }
+
+  async function removeAgent(member) {
+    if (!confirm(`¿Quitar "${member.alias}" y borrar su clave?`)) return;
+    try { await teamApi({ action: "delete", client_id: member.client_id }); teamSeen = ""; refresh(); }
+    catch (error) { byId("teamStatus").textContent = error.message; }
+  }
+
+  // ---- Tareas ----
+  const STATES = { pendiente: "Pendiente", en_proceso: "En proceso", terminada: "Terminada" };
+
+  async function loadTasks(current) {
+    const { data, error } = await window.iceClient.from("team_tasks").select("id, title, assignee, status").order("id", { ascending: true }).limit(100);
+    if (current !== generation) return;
+    if (error) throw error;
+    const key = JSON.stringify(data);
+    if (key === taskSeen) return;
+    taskSeen = key;
+    byId("taskStatus").textContent = data.length ? "" : "No hay tareas.";
+    byId("taskList").replaceChildren(...data.map((task) => {
+      const card = node("div", "member");
+      const status = node("select", "input");
+      status.setAttribute("aria-label", "Estado");
+      status.append(...Object.entries(STATES).map(([value, text]) => new Option(text, value)));
+      status.value = task.status;
+      status.addEventListener("change", () => changeTask(task.id, { status: status.value }));
+      const who = node("select", "input");
+      who.setAttribute("aria-label", "Responsable");
+      who.append(new Option("Sin asignar", ""), ...team.map((member) => new Option(member.alias, member.client_id)));
+      who.value = task.assignee ?? "";
+      who.addEventListener("change", () => changeTask(task.id, { assignee: who.value || null }));
+      const controls = node("div", "row");
+      controls.append(status, who, button("Borrar", "btn btn--danger", async () => {
+        const result = await window.iceClient.from("team_tasks").delete().eq("id", task.id);
+        if (result.error) byId("taskStatus").textContent = "No se pudo borrar.";
+        refresh();
+      }));
+      card.append(node("strong", "", task.title), controls);
+      return card;
+    }));
+  }
+
+  async function changeTask(id, change) {
+    const { error } = await window.iceClient.from("team_tasks").update({ ...change, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) byId("taskStatus").textContent = "No se pudo guardar.";
+    refresh();
+  }
+
+  async function addTask(event) {
+    event.preventDefault();
+    const title = byId("taskTitle").value.trim();
+    if (!title) return;
+    const { error } = await window.iceClient.from("team_tasks").insert({ title });
+    if (error) { byId("taskStatus").textContent = "No se pudo añadir."; return; }
+    byId("taskTitle").value = "";
+    refresh();
   }
 
   // Guarda sin tocar el rol, que lo reparte la coordinadora.
@@ -123,22 +257,34 @@
   }
 
   async function refresh() {
-    if (loading) return;
+    // Si llega un cambio mientras se carga, se vuelve a cargar al terminar.
+    if (loading) { again = true; return; }
     loading = true;
     const current = generation;
     try {
       await loadMessages(current);
       await loadMemory(current);
       await loadTeam(current);
+      await loadTasks(current);
     } catch { if (current === generation) note("No se pudo actualizar el chat.", "error"); }
-    finally { loading = false; }
+    finally {
+      loading = false;
+      if (again) { again = false; refresh(); }
+    }
   }
 
   function openChat(open) {
     clearInterval(timer);
+    if (channel) { window.iceClient.removeChannel(channel); channel = null; }
     if (!open) return;
     refresh();
-    timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+    // Tiempo real; la consulta cada 30 s solo cubre cortes de conexión y borrados.
+    channel = window.iceClient.channel("equipo");
+    for (const table of ["team_messages", "team_tasks", "team_memory", "team_members"]) {
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+    }
+    channel.subscribe();
+    timer = setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   }
 
   async function send(event) {
@@ -151,6 +297,7 @@
     if (error) { note("No se pudo enviar.", "error"); return; }
     byId("chatInput").value = "";
     refresh();
+    teamApi({ action: "wake" }).catch(() => {});
   }
 
   async function clearChat() {
@@ -306,7 +453,13 @@
     byId("teamStatus").textContent = "";
     byId("memoryStatus").textContent = "";
     dirty.clear();
-    seen = teamSeen = "";
+    seen = teamSeen = taskSeen = "";
+    team = [];
+    byId("taskList").replaceChildren();
+    byId("taskForm").reset();
+    byId("agentForm").reset();
+    forgetModels();
+    agentNote("");
     byId("mcpForm").reset();
     invalidate();
     note("");
@@ -316,6 +469,11 @@
 
   byId("chatForm").addEventListener("submit", send);
   byId("chatClear").addEventListener("click", clearChat);
+  byId("taskForm").addEventListener("submit", addTask);
+  byId("agentForm").addEventListener("submit", addAgent);
+  byId("agentModels").addEventListener("click", loadModels);
+  byId("agentProvider").addEventListener("change", forgetModels);
+  byId("agentKey").addEventListener("input", forgetModels);
   byId("memoryForm").addEventListener("submit", saveMemory);
   for (const [key, id] of Object.entries(MEMORY)) byId(id).addEventListener("input", () => { dirty.add(key); byId("memoryStatus").textContent = ""; });
   byId("linkCopy").addEventListener("click", copyLink);

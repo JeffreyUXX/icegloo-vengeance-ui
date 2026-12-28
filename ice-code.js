@@ -205,6 +205,7 @@ mostrar();
       if (data) Object.assign(project, data);
     }
     state.project = project;
+    byId("historyBox").hidden = true;
     state.base = snapshot(project);
     state.dirty = false;
     prefs.set("project", project.id);
@@ -324,6 +325,47 @@ mostrar();
     changed();
   }
 
+  // ---- Historial y deshacer ----
+  async function showHistory() {
+    const box = byId("historyBox");
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!(await save())) return;
+    const { project, client } = state;
+    box.hidden = false;
+    byId("historyList").replaceChildren();
+    byId("historyStatus").textContent = "Cargando…";
+    const { data, error } = await client.from("ice_file_versions").select("id, path, by_ai, created_at")
+      .eq("project_id", project.id).order("id", { ascending: false }).limit(60);
+    if (state.project !== project) return;
+    if (error) { byId("historyStatus").textContent = "No se pudo cargar el historial."; return; }
+    byId("historyStatus").textContent = data.length ? "Restaurar devuelve el archivo a como estaba." : "Aún no hay versiones anteriores.";
+    byId("historyList").replaceChildren(...data.map((version) => {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `${version.path} · antes de un cambio ${version.by_ai ? "de IA" : "de una persona"} · ${new Date(version.created_at).toLocaleString("es")}`;
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.className = "btn";
+      restore.textContent = "Restaurar";
+      restore.addEventListener("click", () => restoreVersion(version));
+      item.append(label, restore);
+      return item;
+    }));
+  }
+
+  async function restoreVersion(version) {
+    if (!confirm(`¿Restaurar ${version.path}? La versión actual quedará en el historial.`)) return;
+    const { project, client } = state;
+    if (!(await save())) return;
+    const { data, error } = await client.rpc("restore_file_version", { p_id: version.id });
+    if (error || !data?.[0]) { byId("historyStatus").textContent = "No se pudo restaurar (permiso o más de 2 MB)."; return; }
+    if (state.project !== project) return;
+    merge(data[0]);
+    openFile(version.path);
+    byId("historyBox").hidden = true;
+    status("Versión restaurada", "success");
+  }
+
   async function importFiles(list) {
     for (const file of list) {
       const name = file.name.replace(/[^\w. -]/g, "_").slice(-80);
@@ -404,6 +446,8 @@ mostrar();
     window.IceMcp?.reset();
     Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, base: null, dirty: false });
     byId("teamDialog").hidden = true;
+    byId("historyBox").hidden = true;
+    byId("historyList").replaceChildren();
     state.loading = true;
     state.editor?.setValue("");
     state.loading = false;
@@ -426,6 +470,7 @@ mostrar();
   byId("newFileButton").addEventListener("click", newFile);
   byId("renameFileButton").addEventListener("click", renameFile);
   byId("deleteFileButton").addEventListener("click", deleteFile);
+  byId("historyButton").addEventListener("click", showHistory);
   byId("importInput").addEventListener("change", (event) => importFiles([...event.target.files]).then(() => { event.target.value = ""; }));
   byId("mainSelect").addEventListener("change", (event) => { state.project.main_file = event.target.value; renderFiles(); changed(); });
   byId("runButton").addEventListener("click", preview);
