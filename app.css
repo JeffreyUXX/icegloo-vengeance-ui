@@ -51,6 +51,7 @@ body.workspace-active { display: block; margin: 0; }
 .bubble { max-width: 85%; padding: 9px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble--user { align-self: flex-end; background: #8b3fd6; color: #fff; }
 .bubble--assistant { align-self: flex-start; border: 1px solid var(--line); }
+#linkBox, #agentBox { margin-bottom: 14px; }
 #mcpForm { display: grid; gap: 10px; margin-bottom: 14px; }
 #mcpForm label { display: grid; gap: 5px; }
 #mcpState { display: inline-block; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); }
