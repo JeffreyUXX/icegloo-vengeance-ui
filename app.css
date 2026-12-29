@@ -74,3 +74,6 @@ body.workspace-active { display: block; margin: 0; }
 #memoryForm, #memoryForm label { display: flex; flex-direction: column; gap: 6px; }
 .member { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .bubble-author { display: block; font-size: .8rem; color: var(--purple-bright); }
+#agentForm, #agentForm label { display: flex; flex-direction: column; gap: 6px; }
+#agentForm label.check { flex-direction: row; }
+#historyList li { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }

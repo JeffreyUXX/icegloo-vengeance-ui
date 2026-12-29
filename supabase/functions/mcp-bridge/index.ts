@@ -8,6 +8,14 @@ async function sha256(value: string) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function wake(user_id: string) {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  await fetch(Deno.env.get("SUPABASE_URL")! + "/functions/v1/team-ai", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-internal": await sha256("wake:" + key) },
+    body: JSON.stringify({ action: "wake", user_id }),
+  }).catch(console.error);
+}
+
 // Sin CORS: solo lo llama el servidor MCP, nunca un navegador.
 Deno.serve(async (req) => {
   try {
@@ -23,7 +31,10 @@ Deno.serve(async (req) => {
     if (body.length > 1_200_000) return Response.json({ error: "Petición demasiado grande." }, { status: 413 });
     const { tool, args } = JSON.parse(body);
     if (tool === "permissions") return Response.json({ result: { can_write: grant.can_write, can_publish: grant.can_publish } });
-    return Response.json({ result: await run(db, grant, String(tool), args ?? {}) });
+    const result = await run(db, grant, String(tool), args ?? {});
+    // Un mensaje nuevo puede tocar responder a una IA conectada por API.
+    if (tool === "send_message") (globalThis as any).EdgeRuntime?.waitUntil(wake(grant.user_id));
+    return Response.json({ result });
   } catch (error) {
     if (error instanceof Refused) return Response.json({ error: error.message }, { status: 422 });
     console.error(error);
