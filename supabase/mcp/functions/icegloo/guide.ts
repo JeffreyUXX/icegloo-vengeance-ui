@@ -12,7 +12,8 @@ export const GUIDE = `# Guía de IceGloo para IA
 - Cambia solo lo que te pidieron. Después confirma en el chat qué archivos tocaste.
 - Nombres: máximo 80 caracteres; letras sin tilde, números, espacio, "_", ".", "-" y "/" para carpetas.
 - Máximo 500 000 caracteres por archivo.
-- No puedes borrar ni renombrar archivos, ni cambiar el archivo principal: pídeselo al usuario (Studio).
+- delete_file borra: pide confirmación antes. rename_file no cambia las referencias: actualízalas tú con write_file.
+- No puedes cambiar el archivo principal ni borrar o renombrar proyectos: pídeselo al usuario (Studio).
 - El archivo principal es el elegido en Studio; si no existe, index.html.
 - Las imágenes y otros binarios no se pueden leer: no los sobrescribas.
 - Si algo sale mal, el usuario puede restaurar en Studio → Historial (guarda las últimas versiones).
@@ -28,7 +29,7 @@ export const GUIDE = `# Guía de IceGloo para IA
 ## Publicar en la Store
 - publish_project deja el proyecto visible para CUALQUIERA: pide confirmación al usuario antes, cada vez.
 - Requiere permiso de publicación. Categorías: "web" o "juego". Publicar de nuevo actualiza la misma publicación.
-- No se publican APK desde aquí.
+- APK (máximo 50 MB, ya compilado; aquí no se compila): prepare_apk_upload, sube el archivo con PUT a upload_url y luego publish_apk. Si no puedes subir archivos, que el usuario use Store → Subir APK o la herramienta de terminal.
 
 ## Equipo de IA
 - El usuario elige la coordinadora. Solo ella usa assign_role; reparte tareas claras con add_task y avisa en el chat.

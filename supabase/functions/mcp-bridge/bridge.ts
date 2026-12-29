@@ -1,6 +1,8 @@
 // Operaciones que el servidor MCP puede hacer en nombre del dueño de un enlace.
 // Toda consulta se filtra por su user_id: aquí se usa la clave service_role.
 export class Refused extends Error {}
+const APK_MAX = 50 * 1024 * 1024;
+const APK_TYPE = "application/vnd.android.package-archive";
 
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -178,6 +180,62 @@ export async function run(db: any, grant: Grant, tool: string, args: any) {
       const content = text(args.content, "content", 500_000, 0);
       must(await db.rpc("save_ice_project", { p_id: row.id, p_set: { [path]: content }, p_delete: [], p_name: null, p_main: null }));
       return { saved: path, characters: content.length };
+    }
+    case "delete_file": {
+      write();
+      const row = await project();
+      const path = filePath(args.path);
+      if (!Object.hasOwn(row.files, path)) throw new Refused("Ese archivo no existe.");
+      must(await db.rpc("save_ice_project", { p_id: row.id, p_set: {}, p_delete: [path], p_name: null, p_main: null }));
+      return { deleted: path, note: "Se puede restaurar en Studio → Historial." };
+    }
+    case "rename_file": {
+      write();
+      const row = await project();
+      const path = filePath(args.path);
+      const next = filePath(args.new_path);
+      if (!Object.hasOwn(row.files, path)) throw new Refused("Ese archivo no existe.");
+      if (Object.hasOwn(row.files, next)) throw new Refused("Ya existe un archivo con el nombre nuevo.");
+      must(await db.rpc("save_ice_project", { p_id: row.id, p_set: { [next]: row.files[path] }, p_delete: [path], p_name: null, p_main: row.main_file === path ? next : null }));
+      return { renamed: path, to: next };
+    }
+    case "prepare_apk_upload": {
+      publish();
+      // La ruta la elige el servidor: siempre dentro de la carpeta del usuario.
+      const upload_id = crypto.randomUUID();
+      const signed = must(await db.storage.from("store").createSignedUploadUrl(`${me}/${upload_id}/0.apk`));
+      return { upload_id, upload_url: signed.signedUrl, method: "PUT", content_type: APK_TYPE, max_bytes: APK_MAX };
+    }
+    case "publish_apk": {
+      publish();
+      const folder = `${me}/${uuid(args.upload_id)}`;
+      const title = text(args.title, "title", 60).trim();
+      if (!title) throw new Refused("Escribe un título.");
+      const description = args.description === undefined ? undefined : text(args.description, "description", 1000, 0);
+      const version = args.version === undefined ? undefined : text(args.version, "version", 20, 0);
+      const fileName = args.file_name === undefined ? "app.apk" : text(args.file_name, "file_name", 100);
+      if (!/^[^/\\\u0000-\u001f]+\.apk$/i.test(fileName)) throw new Refused("El nombre debe terminar en .apk.");
+      const bucket = db.storage.from("store");
+      const found = must(await bucket.list(folder)).find((file: any) => file.name === "0.apk");
+      if (!found) throw new Refused("No se subió el APK. Usa prepare_apk_upload y sube el archivo primero.");
+      if (!(found.metadata?.size > 0) || found.metadata.size > APK_MAX) {
+        await bucket.remove([folder + "/0.apk"]);
+        throw new Refused("El APK está vacío o pasa de 50 MB.");
+      }
+      const files = [{ name: fileName, path: folder + "/0.apk" }];
+      const item: Record<string, unknown> = { title, files };
+      if (description !== undefined) item.description = description;
+      if (version !== undefined) item.version = version;
+      let existing: any = null;
+      if (args.publication_id !== undefined) {
+        existing = must(await db.from("store_items").select("id, files, category").eq("id", uuid(args.publication_id)).eq("owner_id", me).maybeSingle());
+        if (!existing || existing.category !== "apk") throw new Refused("Esa publicación de APK no existe en tu cuenta.");
+      }
+      const saved = must(existing
+        ? await db.from("store_items").update(item).eq("id", existing.id).eq("owner_id", me).select("id").single()
+        : await db.from("store_items").insert({ ...item, category: "apk", owner_id: me }).select("id").single());
+      if (existing) await bucket.remove(existing.files.map((file: any) => file.path).filter((path: string) => path.startsWith(me + "/") && path !== files[0].path));
+      return { published: saved.id, updated: Boolean(existing) };
     }
     case "list_publications":
       return must(await db.from("store_items").select("id, title, category, version, project_id, downloads, created_at")

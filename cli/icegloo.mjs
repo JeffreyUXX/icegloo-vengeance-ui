@@ -4,7 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { chmod, lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -26,6 +26,9 @@ const HELP = `IceGloo en la terminal
   icegloo pull                 Trae los cambios de la web
   icegloo push                 Sube tus cambios
   icegloo publish <título>     Publica el proyecto en la Store
+  icegloo rm <archivo>         Borra un archivo aquí y en la web
+  icegloo mv <actual> <nuevo>  Renombra un archivo aquí y en la web
+  icegloo apk <archivo.apk> <título>   Publica un APK en la Store
   icegloo chat                 Lee el chat del equipo
   icegloo send <mensaje>       Escribe en el chat del equipo`;
 
@@ -115,7 +118,7 @@ async function tool(name, args = {}) {
   const message = await response.json().catch(() => null);
   if (!message) throw new Fail("IceGloo no respondió.");
   if (message.error) {
-    if (name === "publish_project") throw new Fail("Sin permiso para publicar. Repite: icegloo login --publicar");
+    if (["publish_project", "prepare_apk_upload", "publish_apk"].includes(name)) throw new Fail("Sin permiso para publicar. Repite: icegloo login --publicar");
     throw new Fail(message.error.message);
   }
   const text = message.result.content[0].text;
@@ -257,7 +260,7 @@ async function push() {
   const { dir, meta } = await findRoot();
   const { changed, missing, skipped } = await changes(dir, meta);
   for (const name of skipped) say("no se puede subir: " + name);
-  for (const name of missing) say("borrar no está disponible desde la terminal: " + name);
+  for (const name of missing) say("borrado solo aquí (para borrarlo en la web: icegloo rm " + name + ")");
   if (!changed.length) return say("No hay nada que subir.");
   // Si la web cambió desde tu último pull, no se sube nada.
   const project = await tool("read_project", { project_id: meta.project_id });
@@ -275,6 +278,75 @@ async function push() {
     await rm((await inside(dir, file.name)) + ".remoto", { force: true });
     say("subido: " + file.name);
   }
+}
+
+const yes = async (question) => /^s(i|í)?$/i.test((await ask(question + " (s/N) ")).trim());
+
+// Ruta escrita por el usuario (relativa a donde está) -> nombre dentro del proyecto.
+async function projectName(dir, typed) {
+  const name = path.relative(await realpath(dir), path.resolve(await realpath(process.cwd()), typed)).split(path.sep).join("/");
+  if (!safe(name)) throw new Fail("Nombre de archivo no válido: " + typed);
+  return name;
+}
+
+// Antes de borrar o renombrar: que la web no tenga cambios que no has visto.
+async function unchanged(meta, name) {
+  const theirs = (await tool("read_file", { project_id: meta.project_id, path: name })).content;
+  if (meta.files[name] !== "binario" && (typeof theirs !== "string" || hash(theirs) !== meta.files[name])) throw new Fail(`${name} cambió en la web o no lo tienes. Primero: icegloo pull`);
+}
+
+async function remove(typed) {
+  const { dir, meta } = await findRoot();
+  if (!typed) throw new Fail("Falta el archivo: icegloo rm <archivo>");
+  const name = await projectName(dir, typed);
+  await unchanged(meta, name);
+  const file = await inside(dir, name);
+  const content = await local(dir, name);
+  const edited = content !== null && meta.files[name] !== "binario" && hash(content) !== meta.files[name];
+  if (!await yes(`¿Borrar ${name} aquí y en la web?` + (edited ? " Tienes cambios sin subir que se perderán." : ""))) return say("No se borró.");
+  await tool("delete_file", { project_id: meta.project_id, path: name });
+  await rm(file, { force: true });
+  delete meta.files[name];
+  await saveMeta(dir, meta);
+  say("borrado: " + name);
+}
+
+async function move(from, to) {
+  const { dir, meta } = await findRoot();
+  if (!from || !to) throw new Fail("Uso: icegloo mv <actual> <nuevo>");
+  const name = await projectName(dir, from), next = await projectName(dir, to);
+  await unchanged(meta, name);
+  const source = await inside(dir, name), target = await inside(dir, next);
+  if (await lstat(target).catch(() => null)) throw new Fail("Ya existe aquí: " + next);
+  await tool("rename_file", { project_id: meta.project_id, path: name, new_path: next });
+  if (await lstat(source).catch(() => null)) {
+    await mkdir(path.dirname(target), { recursive: true });
+    await rename(source, target);
+  }
+  meta.files[next] = meta.files[name];
+  delete meta.files[name];
+  await saveMeta(dir, meta);
+  say(`renombrado: ${name} -> ${next}. Revisa los archivos que lo mencionaban.`);
+}
+
+async function apk(args) {
+  const update = args.indexOf("--actualizar");
+  const publication_id = update < 0 ? undefined : args.splice(update, 2)[1];
+  const [file, ...words] = args;
+  const title = words.join(" ").trim();
+  if (!file || !title) throw new Fail('Uso: icegloo apk <archivo.apk> "Título"');
+  if (!/\.apk$/i.test(file)) throw new Fail("El archivo debe terminar en .apk");
+  const info = await stat(file).catch(() => null);
+  if (!info?.isFile()) throw new Fail("No encuentro el archivo: " + file);
+  if (!info.size || info.size > 50 * 1024 * 1024) throw new Fail("El APK está vacío o pasa de 50 MB.");
+  if (!await yes(`«${title}» quedará visible para CUALQUIERA. ¿Publicar ${path.basename(file)}?`)) return say("No se publicó.");
+  const upload = await tool("prepare_apk_upload");
+  say("Subiendo…");
+  const response = await fetch(upload.upload_url, { method: "PUT", headers: { "Content-Type": upload.content_type }, body: await readFile(file) })
+    .catch(() => { throw new Fail("Se cortó la subida."); });
+  if (!response.ok) throw new Fail("No se pudo subir el APK (" + response.status + ").");
+  const done = await tool("publish_apk", { upload_id: upload.upload_id, title, file_name: path.basename(file), ...(publication_id ? { publication_id } : {}) });
+  say((done.updated ? "APK actualizado" : "APK publicado") + ". ID: " + done.published);
 }
 
 const ask = (question) => new Promise((resolve) => {
@@ -315,6 +387,9 @@ async function main([command, ...args]) {
     case "pull": return pull();
     case "push": return push();
     case "publish": return publish(args.join(" ").trim());
+    case "rm": return remove(args[0]);
+    case "mv": return move(args[0], args[1]);
+    case "apk": return apk(args);
     case "chat": return chat();
     case "send": {
       if (!args.length) throw new Fail("Falta el mensaje.");
