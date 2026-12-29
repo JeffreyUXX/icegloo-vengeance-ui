@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { store: "Store", studio: "Studio", chat: "Chat", mcp: "MCP", settings: "Ajustes" };
+  const VIEWS = { store: "Store", studio: "Studio", chat: "Chat", mcp: "Conectores", settings: "Ajustes" };
   const prefs = {
     get: (name, fallback) => { try { return localStorage.getItem("icegloo-" + name) ?? fallback; } catch { return fallback; } },
     set: (name, value) => { try { localStorage.setItem("icegloo-" + name, value); } catch {} }

@@ -89,6 +89,9 @@
     taskSeen = "";
     byId("teamStatus").textContent = members.length ? "" : "Todavía no hay ninguna IA conectada.";
     byId("teamList").replaceChildren(...members.map(memberCard));
+    const api = members.filter((member) => member.agent);
+    byId("apiStatus").textContent = api.length ? "" : "No has agregado ninguna.";
+    byId("apiList").replaceChildren(...api.map(apiCard));
   }
 
   const instruction = (member) => `Usa IceGloo. Eres «${member.alias}» en mi equipo. Revisa team_status y el chat, haz tu parte y marca tus tareas. Después llama a wait_for_messages en bucle y responde a lo nuevo hasta que te diga "para".`;
@@ -119,7 +122,6 @@
     if (member.agent) {
       card.append(node("small", "muted", `Por API: ${member.agent.provider} · ${member.agent.model}`));
       if (member.agent.last_error) card.append(node("small", "error", member.agent.last_error));
-      card.append(button("Quitar IA", "btn btn--danger", () => removeAgent(member)));
     } else {
       const copy = button("Copiar instrucción", "btn", async () => {
         try { await navigator.clipboard.writeText(instruction(member)); copy.textContent = "Copiada"; }
@@ -131,6 +133,33 @@
   }
 
   // ---- IA por API ----
+  function apiCard(member) {
+    const card = node("div", "member");
+    card.append(node("strong", "", member.alias), node("small", "muted", `${member.agent.provider} · ${member.agent.model}`));
+    if (member.agent.last_error) card.append(node("small", "error", member.agent.last_error));
+    card.append(button("Quitar IA", "btn btn--danger", () => removeAgent(member)));
+    return card;
+  }
+
+  // ---- Panel y menciones ----
+  function panel(open) {
+    byId("chatPanel").hidden = !open;
+    byId("panelButton").setAttribute("aria-expanded", String(open));
+  }
+
+  function mentions(open) {
+    const menu = byId("mentionMenu");
+    menu.hidden = !open;
+    byId("mentionButton").setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    menu.replaceChildren(...["todos", ...team.map((member) => member.alias)].map((name) => button("@" + name, "btn", () => {
+      const input = byId("chatInput");
+      input.value = (input.value.trim() + " @" + name).trim() + " ";
+      mentions(false);
+      input.focus();
+    })));
+  }
+
   async function teamApi(body) {
     const { data } = await window.iceClient.auth.getSession();
     let response;
@@ -180,7 +209,7 @@
   async function removeAgent(member) {
     if (!confirm(`¿Quitar "${member.alias}" y borrar su clave?`)) return;
     try { await teamApi({ action: "delete", client_id: member.client_id }); teamSeen = ""; refresh(); }
-    catch (error) { byId("teamStatus").textContent = error.message; }
+    catch (error) { byId("apiStatus").textContent = error.message; }
   }
 
   // ---- Tareas ----
@@ -450,6 +479,10 @@
     openChat(false);
     byId("memoryForm").reset();
     byId("teamList").replaceChildren();
+    byId("apiList").replaceChildren();
+    byId("apiStatus").textContent = "";
+    panel(false);
+    mentions(false);
     byId("teamStatus").textContent = "";
     byId("memoryStatus").textContent = "";
     dirty.clear();
@@ -469,6 +502,10 @@
 
   byId("chatForm").addEventListener("submit", send);
   byId("chatClear").addEventListener("click", clearChat);
+  byId("panelButton").addEventListener("click", () => panel(byId("chatPanel").hidden));
+  byId("panelClose").addEventListener("click", () => panel(false));
+  byId("mentionButton").addEventListener("click", () => mentions(byId("mentionMenu").hidden));
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") { panel(false); mentions(false); } });
   byId("taskForm").addEventListener("submit", addTask);
   byId("agentForm").addEventListener("submit", addAgent);
   byId("agentModels").addEventListener("click", loadModels);
@@ -481,5 +518,11 @@
   byId("mcpSave").addEventListener("click", save);
   byId("mcpUrl").addEventListener("input", invalidate);
 
-  window.IceMcp = { show(view) { openChat(view === "chat"); if (view === "mcp") { loadConnections(); loadLinks(); } }, reset };
+  window.IceMcp = { show(view) {
+    openChat(view === "chat");
+    panel(false);
+    mentions(false);
+    byId("panelButton").hidden = byId("viewSub").hidden = view !== "chat";
+    if (view === "mcp") { teamSeen = ""; refresh(); loadConnections(); loadLinks(); }
+  }, reset };
 })();
