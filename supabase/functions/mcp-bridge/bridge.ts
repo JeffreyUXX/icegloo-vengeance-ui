@@ -30,7 +30,21 @@ function must(result: { data: any; error: any }): any {
   return result.data;
 }
 
-type Grant = { user_id: string; can_write: boolean; can_publish: boolean; client_id?: string; client_name?: string };
+type Grant = { user_id: string; can_write: boolean; can_publish: boolean; client_id?: string; client_name?: string; project_id?: string };
+
+// El proyecto que el usuario eligió para sus IA.
+export async function focusOf(db: any, user_id: string): Promise<string | null> {
+  return must(await db.from("team_focus").select("project_id").eq("user_id", user_id).maybeSingle())?.project_id ?? null;
+}
+const NO_FOCUS = "El usuario todavía no ha elegido en qué proyecto trabajan sus IA. Pídele que lo elija en IceGloo (Chat → Proyecto de la IA).";
+
+// La herramienta de terminal la usa el propio usuario: ve todos sus proyectos.
+async function isTerminal(db: any, client_id?: string) {
+  if (!client_id) return false;
+  const client = must(await db.from("mcp_clients").select("name, redirect_uris").eq("id", client_id).maybeSingle());
+  return client?.name === "IceGloo terminal" && client.redirect_uris?.length > 0 &&
+    client.redirect_uris.every((uri: string) => uri.startsWith("http://127.0.0.1:"));
+}
 
 // Sala de equipo: mensajes, memoria compartida y roles.
 async function team(db: any, grant: Grant, tool: string, args: any) {
@@ -38,22 +52,24 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
   const client = grant.client_id;
   if (!client) throw new Refused("Vuelve a iniciar sesión para usar el equipo.");
   const write = () => { if (!grant.can_write) throw new Refused("Este acceso no tiene permiso de escritura."); };
+  const pid = grant.project_id ?? await focusOf(db, me);
+  if (!pid) throw new Refused(NO_FOCUS);
   // La primera vez que una IA usa la sala queda apuntada en el equipo.
   must(await db.from("team_members").upsert(
-    { user_id: me, client_id: client, alias: (grant.client_name || "IA").slice(0, 40) },
-    { onConflict: "user_id,client_id", ignoreDuplicates: true }));
+    { user_id: me, project_id: pid, client_id: client, alias: (grant.client_name || "IA").slice(0, 40) },
+    { onConflict: "user_id,project_id,client_id", ignoreDuplicates: true }));
   const active = new Set([
     ...must(await db.from("mcp_tokens").select("client_id").eq("user_id", me).gt("expires_at", new Date().toISOString())),
     ...must(await db.from("team_agents").select("client_id").eq("user_id", me)),
   ].map((row: any) => row.client_id));
-  const members = must(await db.from("team_members").select("client_id, alias, role, coordinator").eq("user_id", me))
+  const members = must(await db.from("team_members").select("client_id, alias, role, coordinator").eq("user_id", me).eq("project_id", pid))
     .filter((row: any) => active.has(row.client_id));
   const self = members.find((row: any) => row.client_id === client);
   if (!self) throw new Refused("Acceso caducado. Inicia sesión de nuevo.");
 
-  const tasks = async () => must(await db.from("team_tasks").select("id, title, assignee, status").eq("user_id", me).order("id", { ascending: true }).limit(100));
+  const tasks = async () => must(await db.from("team_tasks").select("id, title, assignee, status").eq("user_id", me).eq("project_id", pid).order("id", { ascending: true }).limit(100));
   const messages = async (after?: number) => {
-    let query = db.from("team_messages").select("id, author_client, author_name, content, created_at").eq("user_id", me);
+    let query = db.from("team_messages").select("id, author_client, author_name, content, created_at").eq("user_id", me).eq("project_id", pid);
     if (after !== undefined) query = query.gt("id", after);
     const rows = must(await query.order("id", { ascending: after !== undefined }).limit(30));
     if (after === undefined) rows.reverse();
@@ -85,7 +101,7 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
       const title = text(args.title, "title", 200).trim();
       if (!title) throw new Refused("La tarea está vacía.");
       const assignee = args.member_id ? member(args.member_id) : null;
-      return must(await db.from("team_tasks").insert({ user_id: me, title, assignee }).select("id").single());
+      return must(await db.from("team_tasks").insert({ user_id: me, project_id: pid, title, assignee }).select("id").single());
     }
     case "update_task": {
       write();
@@ -97,14 +113,15 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
       if (args.member_id !== undefined) change.assignee = args.member_id ? member(args.member_id) : null;
       if (!Object.keys(change).length) throw new Refused("Indica status o member_id.");
       const id = integer(args.task_id, "task_id");
-      const rows = must(await db.from("team_tasks").update({ ...change, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", me).select("id"));
+      const rows = must(await db.from("team_tasks").update({ ...change, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", me).eq("project_id", pid).select("id"));
       if (!rows.length) throw new Refused("No existe esa tarea.");
       return { updated: id };
     }
     case "team_status": {
-      const memory = must(await db.from("team_memory").select("summary, done, pending, updated_at").eq("user_id", me).maybeSingle());
+      const memory = must(await db.from("team_memory").select("summary, done, pending, updated_at").eq("user_id", me).eq("project_id", pid).maybeSingle());
       const show = (row: any) => ({ member_id: row.client_id, name: row.alias, role: row.role, coordinator: row.coordinator });
-      return { you: show(self), team: members.map(show), memory: memory ?? { summary: "", done: "", pending: "" }, tasks: await tasks() };
+      const current = must(await db.from("ice_code_projects").select("id, name").eq("id", pid).eq("owner_id", me).maybeSingle());
+      return { project: current, you: show(self), team: members.map(show), memory: memory ?? { summary: "", done: "", pending: "" }, tasks: await tasks() };
     }
     case "read_messages":
       return messages(args.after_id === undefined ? undefined : integer(args.after_id, "after_id"));
@@ -113,14 +130,14 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
       const content = text(args.content, "content", 4000).trim();
       if (!content) throw new Refused("El mensaje está vacío.");
       const name = self.alias === "Tú" ? "IA" : self.alias;
-      return must(await db.from("team_messages").insert({ user_id: me, author_client: client, author_name: name, content }).select("id").single());
+      return must(await db.from("team_messages").insert({ user_id: me, project_id: pid, author_client: client, author_name: name, content }).select("id").single());
     }
     case "update_memory": {
       write();
       const change: Record<string, string> = {};
       for (const key of ["summary", "done", "pending"]) if (args[key] !== undefined) change[key] = text(args[key], key, 4000, 0);
       if (!Object.keys(change).length) throw new Refused("Indica summary, done o pending.");
-      must(await db.from("team_memory").upsert({ user_id: me, ...change, updated_at: new Date().toISOString() }, { onConflict: "user_id" }));
+      must(await db.from("team_memory").upsert({ user_id: me, project_id: pid, ...change, updated_at: new Date().toISOString() }, { onConflict: "user_id,project_id" }));
       return { updated: Object.keys(change) };
     }
     case "assign_role": {
@@ -129,7 +146,7 @@ async function team(db: any, grant: Grant, tool: string, args: any) {
       const target = uuid(args.member_id);
       if (!members.some((row: any) => row.client_id === target)) throw new Refused("Esa IA no está en tu equipo.");
       const role = text(args.role, "role", 500, 0);
-      must(await db.from("team_members").update({ role }).eq("user_id", me).eq("client_id", target));
+      must(await db.from("team_members").update({ role }).eq("user_id", me).eq("project_id", pid).eq("client_id", target));
       return { member_id: target, role };
     }
     default:
@@ -142,7 +159,16 @@ export async function run(db: any, grant: Grant, tool: string, args: any) {
   const me = grant.user_id;
   const write = () => { if (!grant.can_write) throw new Refused("Este enlace no tiene permiso de escritura."); };
   const publish = () => { if (!grant.can_publish) throw new Refused("Este enlace no tiene permiso de publicación."); };
+  // Las IA solo alcanzan el proyecto elegido; la terminal del usuario, todos.
+  const only = async () => {
+    if (await isTerminal(db, grant.client_id)) return null;
+    const pid = grant.project_id ?? await focusOf(db, me);
+    if (!pid) throw new Refused(NO_FOCUS);
+    return pid;
+  };
   const project = async () => {
+    const pid = await only();
+    if (pid && uuid(args.project_id) !== pid) throw new Refused("El usuario no eligió ese proyecto para sus IA. Solo puedes trabajar en el que aparece en list_projects.");
     const row = must(await db.from("ice_code_projects").select("id, name, files, main_file")
       .eq("id", uuid(args.project_id)).eq("owner_id", me).maybeSingle());
     if (!row) throw new Refused("No existe ese proyecto en tu cuenta.");
@@ -152,9 +178,11 @@ export async function run(db: any, grant: Grant, tool: string, args: any) {
     : Object.hasOwn(row.files, "index.html") ? "index.html" : Object.keys(row.files).sort()[0];
 
   switch (tool) {
-    case "list_projects":
-      return must(await db.from("ice_code_projects").select("id, name, main_file, is_team, updated_at")
-        .eq("owner_id", me).order("updated_at", { ascending: false }).limit(100));
+    case "list_projects": {
+      const pid = await only();
+      const query = db.from("ice_code_projects").select("id, name, main_file, is_team, updated_at").eq("owner_id", me);
+      return must(await (pid ? query.eq("id", pid) : query).order("updated_at", { ascending: false }).limit(100));
+    }
     case "read_project": {
       const row = await project();
       return { id: row.id, name: row.name, main_file: mainOf(row) ?? null, files: Object.entries(row.files).map(([path, content]) => ({ path, characters: String(content).length })) };
@@ -169,6 +197,7 @@ export async function run(db: any, grant: Grant, tool: string, args: any) {
     }
     case "create_project": {
       write();
+      if (!await isTerminal(db, grant.client_id)) throw new Refused("Las IA trabajan solo en el proyecto elegido. Si hace falta otro, que el usuario lo cree en Studio y lo elija.");
       const name = text(args.name, "name", 80).trim() || "Proyecto";
       return must(await db.from("ice_code_projects").insert({ owner_id: me, name, files: {}, main_file: "index.html" })
         .select("id, name").single());
