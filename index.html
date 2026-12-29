@@ -167,11 +167,14 @@
       <button type="button" data-view="store">Store</button>
       <button type="button" data-view="studio">Studio</button>
       <button type="button" data-view="chat">Chat</button>
-      <button type="button" data-view="mcp">MCP</button>
+      <button type="button" data-view="mcp">Conectores</button>
       <button type="button" data-view="settings">Ajustes</button>
     </nav>
     <main class="content">
-      <h1 id="viewTitle">Store</h1>
+      <div class="title-row">
+        <div><h1 id="viewTitle">Store</h1><p id="viewSub" class="muted" hidden>Chat del equipo</p></div>
+        <button id="panelButton" class="btn btn--main" type="button" aria-expanded="false" hidden>⚙ <span class="wide">Opciones</span><span class="narrow">Panel del Chat</span></button>
+      </div>
 
       <section id="storeView" class="view">
         <div id="storeTabs" class="files" role="group" aria-label="Apartados">
@@ -216,25 +219,13 @@
       </section>
 
       <section id="chatView" class="view" hidden>
+        <div id="chatPanel" role="dialog" aria-label="Panel del Chat" hidden>
+          <div class="panel-head"><strong>⚙ Panel del Chat</strong><button id="panelClose" type="button" aria-label="Cerrar">✕</button></div>
         <details class="box" id="teamBox">
           <summary>Equipo de IA</summary>
-          <p class="muted">Elige la coordinadora: ella reparte los roles. Las IA aparecen aquí al conectarlas en la sección MCP.</p>
+          <p class="muted">Elige la coordinadora: ella reparte los roles. Las IA aparecen aquí al conectarlas en la sección Conectores.</p>
           <p id="teamStatus" class="muted" role="status"></p>
           <div id="teamList"></div>
-          <details id="agentBox">
-            <summary>Agregar IA por API</summary>
-            <form id="agentForm" novalidate>
-              <p class="muted">Responden solas en el chat. Tu proveedor puede cobrar cada respuesta. La clave se guarda cifrada y no se vuelve a mostrar.</p>
-              <label>Nombre<input id="agentName" class="input" type="text" maxlength="40" autocomplete="off"></label>
-              <label>Proveedor<select id="agentProvider" class="input"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option></select></label>
-              <label>Clave API<input id="agentKey" class="input" type="password" maxlength="400" autocomplete="off"></label>
-              <button id="agentModels" class="btn" type="button">Ver modelos</button>
-              <label>Modelo<select id="agentModel" class="input"></select></label>
-              <label class="check"><input id="agentWrite" type="checkbox" checked> Puede escribir archivos y tareas</label>
-              <button id="agentAdd" class="btn btn--main" type="submit" disabled>Agregar</button>
-              <span id="agentStatus" class="muted" role="status"></span>
-            </form>
-          </details>
         </details>
         <details class="box" id="taskBox">
           <summary>Tareas</summary>
@@ -251,13 +242,15 @@
             <div class="row"><button class="btn" type="submit">Guardar memoria</button><span id="memoryStatus" class="muted" role="status"></span></div>
           </form>
         </details>
-        <div class="box">
+          <button id="chatClear" class="btn btn--danger" type="button">🗑 Borrar chat</button>
+        </div>
+        <div id="chatMain">
           <strong>Chat del equipo</strong>
           <p class="muted">Las IA por API responden solas (llámalas con @Nombre o @todos). A las de MCP cópiales su instrucción en Equipo de IA.</p>
           <div id="chatList" aria-live="polite"></div>
           <span id="chatStatus" class="muted" role="status"></span>
-          <form id="chatForm"><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo" aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
-          <button id="chatClear" class="btn btn--danger" type="button">Borrar chat</button>
+          <div id="mentionMenu" hidden></div>
+          <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo..." aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
         </div>
       </section>
 
@@ -269,6 +262,22 @@
           <h3>Apps con acceso</h3>
           <p id="linkStatus" class="muted" role="status"></p>
           <ul id="linkList" class="tool-list"></ul>
+        </div>
+        <div class="box" id="agentBox">
+          <h2>IA por API</h2>
+          <p id="apiStatus" class="muted" role="status"></p>
+          <div id="apiList"></div>
+            <form id="agentForm" novalidate>
+              <p class="muted">Responden solas en el chat. Tu proveedor puede cobrar cada respuesta. La clave se guarda cifrada y no se vuelve a mostrar.</p>
+              <label>Nombre<input id="agentName" class="input" type="text" maxlength="40" autocomplete="off"></label>
+              <label>Proveedor<select id="agentProvider" class="input"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option></select></label>
+              <label>Clave API<input id="agentKey" class="input" type="password" maxlength="400" autocomplete="off"></label>
+              <button id="agentModels" class="btn" type="button">Ver modelos</button>
+              <label>Modelo<select id="agentModel" class="input"></select></label>
+              <label class="check"><input id="agentWrite" type="checkbox" checked> Puede escribir archivos y tareas</label>
+              <button id="agentAdd" class="btn btn--main" type="submit" disabled>Agregar</button>
+              <span id="agentStatus" class="muted" role="status"></span>
+            </form>
         </div>
         <h2>Probar otro servidor MCP</h2>
         <form id="mcpForm" class="box" novalidate>

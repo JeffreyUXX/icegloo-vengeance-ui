@@ -8,7 +8,9 @@ body.workspace-active { display: block; margin: 0; }
 .nav button { text-align: left; padding: 12px; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
 .nav button.is-active { background: rgba(155, 75, 224, .18); color: var(--text); font-weight: 700; }
 .content { padding: 20px; min-width: 0; }
-.content h1 { margin: 0 0 16px; font-size: 1.6rem; }
+.content h1 { margin: 0; font-size: 1.6rem; }
+.title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+.title-row p { margin: 2px 0 0; font-size: .85rem; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .input { min-height: 40px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; }
 .row .input[type="search"], .row .input[type="text"] { flex: 1; min-width: 140px; }
@@ -46,13 +48,9 @@ body.workspace-active { display: block; margin: 0; }
   .nav button { flex: 1; text-align: center; padding: 11px 4px; }
   .content { padding: 14px; }
 }
-#chatView .box { display: flex; flex-direction: column; gap: 10px; }
-#chatList { height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .bubble { max-width: 85%; padding: 9px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble--user { align-self: flex-end; background: #8b3fd6; color: #fff; }
 .bubble--assistant { align-self: flex-start; border: 1px solid var(--line); }
-#chatForm { display: flex; gap: 8px; }
-#chatForm .input { flex: 1; min-width: 0; resize: none; }
 #mcpForm { display: grid; gap: 10px; margin-bottom: 14px; }
 #mcpForm label { display: grid; gap: 5px; }
 #mcpState { display: inline-block; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); }
@@ -68,10 +66,33 @@ body.workspace-active { display: block; margin: 0; }
 [hidden] { display: none !important; }
 
 /* Chat del equipo */
-#chatView { flex-direction: column; gap: 10px; }
-#chatView:not([hidden]) { display: flex; }
+.content { position: relative; }
+#chatView:not([hidden]) { display: flex; flex-direction: column; height: calc(100dvh - 120px); min-height: 360px; border-top: 1px solid var(--line); padding-top: 14px; }
+#chatMain { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#chatMain > p { margin: 0; font-size: .85rem; }
+#chatList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+#chatList > :first-child { margin-top: auto; }
+#chatForm { display: flex; gap: 8px; align-items: stretch; }
+#chatForm .input { flex: 1; min-width: 0; resize: none; }
+#chatForm .btn { justify-content: center; min-width: 44px; }
+#mentionButton { font-size: 1.4rem; }
+#mentionMenu { display: flex; flex-wrap: wrap; gap: 6px; max-height: 30vh; overflow-y: auto; }
+#chatPanel { position: absolute; top: 68px; right: 20px; z-index: 5; width: min(360px, calc(100% - 40px)); max-height: calc(100dvh - 150px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 16px 40px #0009; overflow-wrap: anywhere; }
+#chatPanel > * { flex-shrink: 0; }
+#chatPanel .box { padding: 11px 12px; border-radius: 10px; }
+#chatPanel .btn--danger { justify-content: center; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; }
+.panel-head button { border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; padding: 8px; }
 #chatView summary { cursor: pointer; font-weight: 700; }
 #memoryForm, #memoryForm label { display: flex; flex-direction: column; gap: 6px; }
+.narrow { display: none; }
+#panelButton { gap: 6px; flex-shrink: 0; }
+@media (max-width: 720px) {
+  .wide { display: none; }
+  .narrow { display: inline; }
+  #chatView:not([hidden]) { height: calc(100dvh - 180px); }
+  #chatPanel { right: 14px; width: calc(100% - 28px); max-height: calc(100dvh - 170px); }
+}
 .member { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .bubble-author { display: block; font-size: .8rem; color: var(--purple-bright); }
 #agentForm, #agentForm label { display: flex; flex-direction: column; gap: 6px; }
