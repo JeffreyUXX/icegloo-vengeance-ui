@@ -1,10 +1,12 @@
 // Servidor MCP "IceGloo" (Streamable HTTP, sin estado).
+import { GUIDE } from "./guide.ts";
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const str = (description: string) => ({ type: "string", description });
 const schema = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
 const projectId = str("ID del proyecto (ver list_projects)");
 
 export const TOOLS = [
+  { need: "read", name: "guia", description: "LLÁMALA PRIMERO. Guía de IceGloo: cómo usar bien las herramientas, los proyectos, las páginas, la Store y el equipo de IA.", inputSchema: schema({}) },
   { need: "read", name: "list_projects", description: "Lista tus proyectos de IceGloo.", inputSchema: schema({}) },
   { need: "read", name: "read_project", description: "Muestra los archivos de un proyecto.", inputSchema: schema({ project_id: projectId }, ["project_id"]) },
   { need: "read", name: "read_file", description: "Lee el contenido de un archivo.", inputSchema: schema({ project_id: projectId, path: str("Nombre del archivo") }, ["project_id", "path"]) },
@@ -27,6 +29,7 @@ const AUTH_SERVER = "https://uwqmmnlxapcxejtnnhzs.supabase.co/functions/v1/mcp-o
 const CHALLENGE = `Bearer resource_metadata="${RESOURCE}/.well-known/oauth-protected-resource"`;
 
 const INSTRUCTIONS = [
+  "Antes de trabajar llama a la herramienta guia y sigue lo que dice.",
   "Lee antes de escribir. Publicar hace público el proyecto: pide confirmación al usuario.",
   "Trabajas en equipo con otras IA del usuario. Al empezar usa team_status y read_messages.",
   "Si eres la coordinadora, reparte roles con assign_role y anuncia el plan en el chat. Si no, sigue tu rol.",
@@ -83,6 +86,8 @@ export async function handle(req: Request, bridge: Bridge): Promise<Response> {
     case "tools/call": {
       const name = message.params?.name;
       if (!allowed.some((tool) => tool.name === name)) return json({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Herramienta desconocida o sin permiso" } });
+      // La guía es texto fijo: no toca datos, así que no pasa por el puente.
+      if (name === "guia") return ok({ content: [{ type: "text", text: GUIDE }] });
       const answer = await bridge(token, name, message.params?.arguments ?? {});
       return ok(answer.status === 200
         ? { content: [{ type: "text", text: JSON.stringify(answer.result) }] }
