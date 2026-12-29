@@ -162,21 +162,31 @@
     <footer class="site-footer"><span>© <span id="year"></span> IceGloo</span><span>Un espacio nuevo empieza con un paso.</span></footer>
   </div>
   <div id="app" hidden>
+    <header class="apptop">
+      <span class="apptop-brand"><img src="assets/icegloo-icon-192.png" alt=""> IceGloo.</span>
+      <input id="topSearch" class="input" type="search" placeholder="Buscar en IceGloo..." aria-label="Buscar en IceGloo">
+      <div class="apptop-actions">
+        <button id="themeButton" class="icon-btn desk" type="button" aria-label="Cambiar tema">☀</button>
+        <button id="userButton" class="user-btn desk" type="button"><span id="userAvatar" class="avatar"></span><span id="userName"></span> ⌄</button>
+        <button id="topTeam" class="icon-btn phone" type="button" aria-label="Colaborar">👥</button>
+        <button id="topRun" class="icon-btn phone" type="button" aria-label="Ejecutar">▷</button>
+        <button id="menuButton" class="icon-btn phone" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      </div>
+    </header>
     <nav class="nav" aria-label="Secciones">
-      <strong>IceGloo.</strong>
       <button type="button" data-view="store">Store</button>
       <button type="button" data-view="studio">Studio</button>
       <button type="button" data-view="chat">Chat</button>
       <button type="button" data-view="mcp">Conectores</button>
+      <button type="button" id="collabButton">👥 Colaborar</button>
       <button type="button" data-view="settings">Ajustes</button>
     </nav>
     <main class="content">
       <div class="title-row">
-        <div><h1 id="viewTitle">Store</h1><p id="viewSub" class="muted" hidden>Chat del equipo</p></div>
-        <button id="panelButton" class="btn btn--main" type="button" aria-expanded="false" hidden>⚙ <span class="wide">Opciones</span><span class="narrow">Panel del Chat</span></button>
+        <h1 id="viewTitle">Store</h1>
       </div>
 
-      <section id="storeView" class="view">
+<section id="storeView" class="view">
         <div id="storeTabs" class="files" role="group" aria-label="Apartados">
           <button type="button" class="file-chip" data-tab="web">Páginas</button>
           <button type="button" class="file-chip" data-tab="juego">Juegos</button>
@@ -191,37 +201,63 @@
         <div id="storeList" class="store-grid"></div>
       </section>
 
-      <section id="studioView" class="view" hidden>
-        <div class="row">
+<section id="studioView" class="view" hidden>
+        <div class="studio-head">
+          <h2>IceGloo Studio</h2>
+          <button id="teamPill" class="team-pill" type="button" hidden></button>
+          <button id="publishButton" class="btn btn--main" type="button">⇪ Publicar</button>
+          <button id="teamButton" class="btn desk" type="button">👤+ Invitar</button>
           <select id="projectSelect" class="input" aria-label="Proyecto"></select>
-          <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
-          <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
-          <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
-          <button id="teamButton" class="btn" type="button" hidden>👥 Equipo</button>
-          <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar</button>
+          <details id="projectMenu" class="menu">
+            <summary class="btn" aria-label="Opciones del proyecto">⋯</summary>
+            <div class="menu-list">
+              <label>Nombre<input id="projectName" class="input" type="text" maxlength="80"></label>
+              <label>Archivo principal ★<select id="mainSelect" class="input"></select></label>
+              <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
+              <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
+              <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
+              <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar proyecto</button>
+            </div>
+          </details>
         </div>
-        <div class="row"><input id="projectName" class="input" type="text" maxlength="80" aria-label="Nombre del proyecto"><span id="saveState" role="status"></span></div>
-        <div class="row">
-          <button id="newFileButton" class="btn" type="button">+ Archivo</button>
-          <label class="btn">Importar<input id="importInput" type="file" multiple hidden></label>
-          <button id="renameFileButton" class="btn" type="button">Renombrar</button>
-          <button id="deleteFileButton" class="btn btn--danger" type="button">Borrar</button>
-          <button id="historyButton" class="btn" type="button">Historial</button>
-        </div>
-        <div id="fileList" class="files"></div>
-        <div id="historyBox" class="box" hidden><strong>Versiones anteriores</strong><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
-        <div id="codeEditor" aria-label="Editor de código"></div>
-        <div class="row" style="margin-top:10px">
-          <label>Archivo principal ★ <select id="mainSelect" class="input"></select></label>
-          <button id="runButton" class="btn btn--main" type="button">▶ Ejecutar</button>
-          <button id="publishButton" class="btn" type="button">Publicar</button>
+        <div class="studio-grid">
+          <aside id="explorer" aria-label="Explorador">
+            <div class="explorer-head"><span>EXPLORADOR</span>
+              <button id="newFileButton" class="icon-btn" type="button" title="Nuevo archivo" aria-label="Nuevo archivo">＋</button>
+              <label class="icon-btn" title="Importar">⇧<input id="importInput" type="file" multiple hidden></label>
+              <button id="renameFileButton" class="icon-btn" type="button" title="Renombrar" aria-label="Renombrar">✎</button>
+              <button id="deleteFileButton" class="icon-btn" type="button" title="Borrar" aria-label="Borrar archivo">🗑</button>
+            </div>
+            <div id="fileList"></div>
+          </aside>
+          <div class="editor-col">
+            <div class="tabbar">
+              <button id="explorerToggle" class="icon-btn phone" type="button" aria-label="Archivos" aria-expanded="false">🗂</button>
+              <div id="openTabs"></div>
+              <span id="saveState" role="status"></span>
+              <button id="runButton" class="btn btn--main desk" type="button">▶ Ejecutar</button>
+            </div>
+            <div id="codeEditor" aria-label="Editor de código"></div>
+            <div class="bottom-panel">
+              <button id="historyButton" class="bottom-tab" type="button">🕘 Historial</button>
+              <div id="historyBox" hidden><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
+            </div>
+          </div>
+          <div id="studioDock"></div>
         </div>
       </section>
 
       <section id="chatView" class="view" hidden>
-        <div id="chatPanel" role="dialog" aria-label="Panel del Chat" hidden>
-          <div class="panel-head"><strong>⚙ Panel del Chat</strong><button id="panelClose" type="button" aria-label="Cerrar">✕</button></div>
-        <details class="box" id="teamBox">
+        <div id="chatDock">
+          <div class="dock-title">IceGloo IA / Colaboración</div>
+          <div class="dock-bar">
+            <label class="ai-project">Proyecto de la IA <select id="aiProject" class="input"></select></label>
+            <button id="panelButton" class="btn" type="button" aria-expanded="false">⚙ <span class="desk">Opciones del Chat</span><span class="phone">Panel del Chat</span></button>
+          </div>
+          <button id="aiHere" class="btn btn--main" type="button" hidden></button>
+          <div id="chatPanel" role="group" aria-label="Panel del Chat" hidden>
+            <div class="panel-head phone"><strong>⚙ Panel del Chat</strong><button id="panelClose" type="button" aria-label="Cerrar">✕</button></div>
+            <details class="box" id="teamBox">
           <summary>Equipo de IA</summary>
           <p class="muted">Elige la coordinadora: ella reparte los roles. Las IA aparecen aquí al conectarlas en la sección Conectores.</p>
           <p id="teamStatus" class="muted" role="status"></p>
@@ -242,15 +278,17 @@
             <div class="row"><button class="btn" type="submit">Guardar memoria</button><span id="memoryStatus" class="muted" role="status"></span></div>
           </form>
         </details>
-          <button id="chatClear" class="btn btn--danger" type="button">🗑 Borrar chat</button>
-        </div>
-        <div id="chatMain">
+          <button id="panelCollab" class="btn" type="button">👥 Sesión de Colaboración</button>
+            <button id="chatClear" class="btn btn--danger" type="button">🗑 Borrar chat</button>
+          </div>
+          <div id="chatMain">
           <strong>Chat del equipo</strong>
-          <p class="muted">Las IA por API responden solas (llámalas con @Nombre o @todos). A las de MCP cópiales su instrucción en Equipo de IA.</p>
+          <p class="muted">Llama a las IA por API con @Nombre o @todos. A las de MCP cópiales su instrucción en Equipo de IA.</p>
           <div id="chatList" aria-live="polite"></div>
           <span id="chatStatus" class="muted" role="status"></span>
           <div id="mentionMenu" hidden></div>
           <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo..." aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+        </div>
         </div>
       </section>
 
@@ -342,6 +380,8 @@
       <h2>Equipo del proyecto</h2>
       <p class="muted">Quien invites podrá ver y editar este proyecto al entrar a IceGloo con ese correo. No se envía ningún email: avísale tú.</p>
       <ul id="memberList"></ul>
+      <p id="teamSolo" class="muted" hidden>Este proyecto es solo tuyo. Para invitar gente crea una copia Team con los mismos archivos.</p>
+      <button id="makeTeamButton" class="btn btn--main" type="button" hidden>Crear copia Team</button>
       <label id="inviteField">Correo de la persona<input id="memberEmail" class="input" type="email" maxlength="254" autocomplete="off"></label>
       <p id="teamError" class="error" role="status"></p>
       <button id="inviteButton" class="btn btn--main" type="submit">Invitar</button>

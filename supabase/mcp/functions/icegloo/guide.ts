@@ -7,6 +7,8 @@ export const GUIDE = `# Guía de IceGloo para IA
 3. list_projects y read_project antes de tocar un proyecto.
 
 ## Proyectos y archivos
+- El usuario elige UN proyecto para sus IA (team_status → project). Solo puedes leer y editar ese; no puedes crear otros. El chat, las tareas, la memoria y los roles son de ese proyecto.
+- Si no hay proyecto elegido, pídele que lo elija en IceGloo (Chat → Proyecto de la IA). Si cambia de proyecto, vuelve a llamar a team_status.
 - write_file REEMPLAZA el archivo completo. Lee antes con read_file y envía el contenido entero; nunca fragmentos ni "el resto igual".
 - Antes de escribir vuelve a leer si pasó tiempo: el usuario u otra IA pueden haberlo cambiado.
 - Cambia solo lo que te pidieron. Después confirma en el chat qué archivos tocaste.
@@ -17,7 +19,7 @@ export const GUIDE = `# Guía de IceGloo para IA
 - El archivo principal es el elegido en Studio; si no existe, index.html.
 - Las imágenes y otros binarios no se pueden leer: no los sobrescribas.
 - Si algo sale mal, el usuario puede restaurar en Studio → Historial (guarda las últimas versiones).
-- Proyectos Team: varias personas editan el mismo proyecto. Por este conector solo ves los proyectos del dueño de la cuenta, no los de otros a los que fue invitado. is_team=true indica uno compartido: lee justo antes de escribir.
+- Proyectos Team: varias personas editan el mismo proyecto. Las IA solo trabajan en proyectos del dueño de la cuenta, no en los de otros a los que fue invitado. is_team=true indica uno compartido: lee justo antes de escribir.
 
 ## Cómo funcionan las páginas
 - Corren en un marco aislado, sin servidor: HTML, CSS y JavaScript del lado del navegador.
