@@ -25,6 +25,7 @@ async function call(http: Http, provider: string, key: string, path: string, bod
   if (!response.ok) {
     throw new Refused(response.status === 401 || response.status === 403 ? "La clave API no es válida."
       : response.status === 429 ? "El proveedor dice que se agotó el límite o el saldo."
+      : response.status === 400 || response.status === 404 ? `El proveedor rechazó la petición (${response.status}). Puede que ese modelo no sirva para chatear: quita la IA y agrégala con otro modelo.`
       : `El proveedor respondió con un error (${response.status}).`);
   }
   return response.json();
@@ -33,7 +34,16 @@ async function call(http: Http, provider: string, key: string, path: string, bod
 export async function listModels(http: Http, provider: string, key: string): Promise<string[]> {
   if (!Object.hasOwn(PROVIDERS, provider)) throw new Refused("Proveedor no válido.");
   const result = await call(http, provider, key, "/models");
-  return (result.data ?? []).map((model: any) => String(model.id).replace(/^models\//, "")).filter((id: string) => id.length <= 120).sort().slice(0, 400);
+  const ids: string[] = (result.data ?? []).map((model: any) => String(model.id).replace(/^models\//, "")).filter((id: string) => id.length <= 120).sort();
+  return (provider === "gemini" ? chatGemini(ids) : ids).slice(0, 400);
+}
+
+// La lista de Google mezcla agentes, voz, imagen y embeddings, que no sirven para este chat.
+// El Flash más nuevo va primero porque el formulario elige el primero.
+function chatGemini(ids: string[]) {
+  const flash = (id: string) => Number(/^gemini-([\d.]+)-flash$/.exec(id)?.[1] ?? 0);
+  return ids.filter((id) => id.startsWith("gemini-") && !/embedding|tts|live|image|audio|omni|robotics|computer-use/.test(id))
+    .sort((a, b) => flash(b) - flash(a));
 }
 
 // ---- Claves cifradas ----
@@ -181,7 +191,8 @@ export async function wake(db: any, http: Http, secret: string, user_id: string,
       answered += 1;
     } catch (error) {
       console.error(error instanceof Refused ? error.message : error);
-      last_error = error instanceof Refused ? error.message : "No pudo responder.";
+      last_error = error instanceof Refused ? error.message : "Error interno.";
+      must(await db.from("team_messages").insert({ user_id, author_client: agent.client_id, author_name: member.alias, content: "No pude responder: " + last_error }));
     }
     must(await db.from("team_agents").update({ busy_until: null, last_error }).eq("client_id", agent.client_id));
   }
