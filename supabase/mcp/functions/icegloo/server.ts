@@ -1,16 +1,22 @@
 // Servidor MCP "IceGloo" (Streamable HTTP, sin estado).
+import { GUIDE } from "./guide.ts";
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const str = (description: string) => ({ type: "string", description });
 const schema = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
 const projectId = str("ID del proyecto (ver list_projects)");
 
 export const TOOLS = [
+  { need: "read", name: "guia", description: "LLÁMALA PRIMERO. Guía de IceGloo: cómo usar bien las herramientas, los proyectos, las páginas, la Store y el equipo de IA.", inputSchema: schema({}) },
   { need: "read", name: "list_projects", description: "Lista tus proyectos de IceGloo.", inputSchema: schema({}) },
   { need: "read", name: "read_project", description: "Muestra los archivos de un proyecto.", inputSchema: schema({ project_id: projectId }, ["project_id"]) },
   { need: "read", name: "read_file", description: "Lee el contenido de un archivo.", inputSchema: schema({ project_id: projectId, path: str("Nombre del archivo") }, ["project_id", "path"]) },
   { need: "read", name: "list_publications", description: "Lista tus publicaciones en la Store.", inputSchema: schema({}) },
   { need: "write", name: "create_project", description: "Crea un proyecto vacío.", inputSchema: schema({ name: str("Nombre") }, ["name"]) },
   { need: "write", name: "write_file", description: "Crea o reemplaza por completo un archivo de un proyecto.", inputSchema: schema({ project_id: projectId, path: str("Nombre, por ejemplo index.html"), content: str("Contenido completo") }, ["project_id", "path", "content"]) },
+  { need: "write", name: "delete_file", description: "Borra un archivo de un proyecto. Pide confirmación al usuario antes. Se puede restaurar desde Studio → Historial.", inputSchema: schema({ project_id: projectId, path: str("Archivo a borrar") }, ["project_id", "path"]) },
+  { need: "write", name: "rename_file", description: "Renombra un archivo. No actualiza las referencias dentro de otros archivos.", inputSchema: schema({ project_id: projectId, path: str("Nombre actual"), new_path: str("Nombre nuevo") }, ["project_id", "path", "new_path"]) },
+  { need: "publish", name: "prepare_apk_upload", description: "Paso 1 para publicar un APK: devuelve una dirección donde subir el archivo con PUT (necesitas poder enviar archivos, por ejemplo una terminal).", inputSchema: schema({}) },
+  { need: "publish", name: "publish_apk", description: "Paso 2: publica en la Store el APK ya subido. Queda visible para CUALQUIERA: confirma con el usuario antes.", inputSchema: schema({ upload_id: str("De prepare_apk_upload"), title: str("Título (máximo 60)"), description: str("Descripción"), version: str("Versión (máximo 20)"), file_name: str("Nombre que termina en .apk"), publication_id: str("Para actualizar un APK ya publicado (ver list_publications)") }, ["upload_id", "title"]) },
   { need: "read", name: "team_status", description: "Equipo de IA del usuario: quién eres, tu rol, los demás miembros y la memoria compartida. Úsala antes de empezar.", inputSchema: schema({}) },
   { need: "read", name: "read_messages", description: "Lee el chat del equipo. Sin after_id devuelve los últimos 30.", inputSchema: schema({ after_id: { type: "integer", description: "Solo mensajes posteriores a este id" } }) },
   { need: "read", name: "wait_for_messages", description: "Espera hasta 20 segundos a que llegue un mensaje nuevo al chat. Llámala en bucle para estar atento.", inputSchema: schema({ after_id: { type: "integer", description: "Id del último mensaje que ya leíste" }, seconds: { type: "integer", description: "1 a 20" } }, ["after_id"]) },
@@ -27,6 +33,7 @@ const AUTH_SERVER = "https://uwqmmnlxapcxejtnnhzs.supabase.co/functions/v1/mcp-o
 const CHALLENGE = `Bearer resource_metadata="${RESOURCE}/.well-known/oauth-protected-resource"`;
 
 const INSTRUCTIONS = [
+  "Antes de trabajar llama a la herramienta guia y sigue lo que dice.",
   "Lee antes de escribir. Publicar hace público el proyecto: pide confirmación al usuario.",
   "Trabajas en equipo con otras IA del usuario. Al empezar usa team_status y read_messages.",
   "Si eres la coordinadora, reparte roles con assign_role y anuncia el plan en el chat. Si no, sigue tu rol.",
@@ -83,6 +90,8 @@ export async function handle(req: Request, bridge: Bridge): Promise<Response> {
     case "tools/call": {
       const name = message.params?.name;
       if (!allowed.some((tool) => tool.name === name)) return json({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Herramienta desconocida o sin permiso" } });
+      // La guía es texto fijo: no toca datos, así que no pasa por el puente.
+      if (name === "guia") return ok({ content: [{ type: "text", text: GUIDE }] });
       const answer = await bridge(token, name, message.params?.arguments ?? {});
       return ok(answer.status === 200
         ? { content: [{ type: "text", text: JSON.stringify(answer.result) }] }

@@ -1,0 +1,406 @@
+#!/usr/bin/env node
+// IceGloo desde la terminal (Termux, Linux, macOS, Windows). Sin dependencias; necesita Node 18 o más.
+// Usa el mismo conector MCP e inicio de sesión que las IA.
+import { createHash, randomBytes } from "node:crypto";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
+import { createInterface } from "node:readline";
+
+const MCP = process.env.ICEGLOO_MCP || "https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo";
+const AUTH = process.env.ICEGLOO_AUTH || "https://uwqmmnlxapcxejtnnhzs.supabase.co/functions/v1/mcp-oauth";
+const HOME = path.join(process.env.ICEGLOO_HOME || path.join(homedir(), ".icegloo"));
+const SESSION = path.join(HOME, "session.json");
+const META = ".icegloo.json";
+
+const HELP = `IceGloo en la terminal
+
+  icegloo login [--publicar]   Inicia sesión (con --publicar pide permiso para publicar)
+  icegloo logout               Borra la sesión de este equipo
+  icegloo list                 Tus proyectos
+  icegloo create <nombre>      Crea un proyecto vacío
+  icegloo clone <proyecto> [carpeta]
+  icegloo status               Qué cambiaste
+  icegloo pull                 Trae los cambios de la web
+  icegloo push                 Sube tus cambios
+  icegloo publish <título>     Publica el proyecto en la Store
+  icegloo rm <archivo>         Borra un archivo aquí y en la web
+  icegloo mv <actual> <nuevo>  Renombra un archivo aquí y en la web
+  icegloo apk <archivo.apk> <título>   Publica un APK en la Store
+  icegloo chat                 Lee el chat del equipo
+  icegloo send <mensaje>       Escribe en el chat del equipo`;
+
+class Fail extends Error {}
+const hash = (text) => createHash("sha256").update(text).digest("hex");
+const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
+// Los nombres y textos vienen del servidor: sin códigos que manejen la terminal.
+const clean = (text) => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "");
+const say = (text) => console.log(clean(text));
+// Las mismas reglas que el servidor: nada que salga de la carpeta.
+const safe = (name) => typeof name === "string" && name.length <= 80 && /^[\w. /-]+$/.test(name)
+  && !name.split("/").some((part) => !part.trim() || part.startsWith("."));
+
+// ---- Sesión ----
+function openBrowser(url) {
+  const [command, args] = process.env.TERMUX_VERSION ? ["termux-open-url", [url]]
+    : process.platform === "darwin" ? ["open", [url]]
+    : process.platform === "win32" ? ["explorer", [url]] : ["xdg-open", [url]];
+  if (process.env.ICEGLOO_NO_BROWSER) return;
+  spawn(command, args, { stdio: "ignore", detached: true }).on("error", () => {}).unref();
+}
+
+async function post(url, body, form = false) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": form ? "application/x-www-form-urlencoded" : "application/json" },
+    body: form ? new URLSearchParams(body) : JSON.stringify(body),
+  }).catch(() => { throw new Fail("No hay conexión con IceGloo."); });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw new Fail(result?.error_description || "IceGloo no respondió.");
+  return result;
+}
+
+async function login(wantsPublish) {
+  const verifier = randomBytes(32).toString("base64url");
+  const state = randomBytes(16).toString("hex");
+  let finish;
+  const code = new Promise((resolve, reject) => { finish = { resolve, reject }; });
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    if (url.pathname !== "/callback" || url.searchParams.get("state") !== state) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", Connection: "close" });
+    const value = url.searchParams.get("code");
+    response.end(value ? "Listo. Vuelve a la terminal." : "No se autorizó el acceso.");
+    if (value) finish.resolve(value); else finish.reject(new Fail("No se autorizó el acceso."));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const redirect = `http://127.0.0.1:${server.address().port}/callback`;
+  const timer = setTimeout(() => finish.reject(new Fail("Se acabó el tiempo. Repite icegloo login.")), 10 * 60_000);
+  try {
+    const client = await post(AUTH + "/register", { client_name: "IceGloo terminal", redirect_uris: [redirect] });
+    const url = AUTH + "/authorize?" + new URLSearchParams({
+      response_type: "code", client_id: client.client_id, redirect_uri: redirect, state,
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256",
+    });
+    say("Abre esta dirección, inicia sesión y permite leer y escribir" + (wantsPublish ? " y publicar" : "") + ":\n\n" + url + "\n");
+    openBrowser(url);
+    const grant = await post(AUTH + "/token", {
+      grant_type: "authorization_code", code: await code, code_verifier: verifier, client_id: client.client_id, redirect_uri: redirect,
+    }, true);
+    await mkdir(HOME, { recursive: true, mode: 0o700 });
+    await writeFile(SESSION, JSON.stringify({ token: grant.access_token, expires: Date.now() + grant.expires_in * 1000 }), { mode: 0o600 });
+    await chmod(SESSION, 0o600);
+    say("Sesión iniciada. Dura 30 días.");
+  } finally {
+    clearTimeout(timer);
+    server.close();
+    server.closeAllConnections?.();
+  }
+}
+
+// ---- Conector ----
+let cached;
+async function token() {
+  cached ??= await readJson(SESSION).catch(() => null);
+  if (!cached || cached.expires < Date.now()) throw new Fail("Primero inicia sesión: icegloo login");
+  return cached.token;
+}
+
+async function tool(name, args = {}) {
+  const response = await fetch(MCP, {
+    method: "POST", redirect: "error",
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: "Bearer " + await token() },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+  }).catch(() => { throw new Fail("No hay conexión con IceGloo."); });
+  if (response.status === 401) throw new Fail("La sesión ya no sirve. Repite: icegloo login");
+  const message = await response.json().catch(() => null);
+  if (!message) throw new Fail("IceGloo no respondió.");
+  if (message.error) {
+    if (["publish_project", "prepare_apk_upload", "publish_apk"].includes(name)) throw new Fail("Sin permiso para publicar. Repite: icegloo login --publicar");
+    throw new Fail(message.error.message);
+  }
+  const text = message.result.content[0].text;
+  if (message.result.isError) throw new Fail(text);
+  return JSON.parse(text);
+}
+
+// ---- Carpeta del proyecto ----
+async function findRoot() {
+  for (let dir = process.cwd(); ; dir = path.dirname(dir)) {
+    const meta = await readJson(path.join(dir, META)).catch((error) => { if (error.code === "ENOENT") return null; throw new Fail(META + " está dañado."); });
+    if (meta) return { dir, meta };
+    if (path.dirname(dir) === dir) throw new Fail("Esta carpeta no es un proyecto. Usa: icegloo clone <proyecto>");
+  }
+}
+const saveMeta = (dir, meta) => writeFile(path.join(dir, META), JSON.stringify(meta, null, 2) + "\n");
+
+// No sigue enlaces que apunten fuera del proyecto.
+async function inside(dir, name) {
+  if (!safe(name)) throw new Fail("Nombre de archivo no válido: " + name);
+  let current = dir;
+  for (const part of name.split("/")) {
+    current = path.join(current, part);
+    const info = await lstat(current).catch(() => null);
+    if (info?.isSymbolicLink()) throw new Fail("Hay un enlace simbólico en la ruta: " + name);
+  }
+  return current;
+}
+const local = async (dir, name) => readFile(await inside(dir, name), "utf8").catch((error) => { if (error.code === "ENOENT") return null; throw error; });
+async function put(dir, name, content) {
+  const file = await inside(dir, name);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, content);
+}
+
+async function localFiles(dir, prefix = "") {
+  const found = [];
+  for (const entry of await readdir(path.join(dir, prefix), { withFileTypes: true })) {
+    const name = prefix ? prefix + "/" + entry.name : entry.name;
+    if (entry.name.startsWith(".") || entry.name === "node_modules" || name.endsWith(".remoto")) continue;
+    if (entry.isDirectory()) found.push(...await localFiles(dir, name));
+    else if (entry.isFile()) found.push(name);
+  }
+  return found;
+}
+
+async function remoteFiles(project_id) {
+  const project = await tool("read_project", { project_id });
+  const files = {};
+  for (const item of project.files) {
+    if (!safe(item.path)) { say("Se omite (nombre no válido): " + item.path); continue; }
+    const file = await tool("read_file", { project_id, path: item.path });
+    files[item.path] = typeof file.content === "string" ? file.content : null; // null: binario
+  }
+  return files;
+}
+
+async function changes(dir, meta) {
+  const changed = [], missing = [], skipped = [];
+  const names = await localFiles(dir);
+  for (const name of names) {
+    if (!safe(name)) { skipped.push(name); continue; }
+    if (meta.files[name] === "binario") continue;
+    const content = await local(dir, name);
+    if (content.includes("\u0000") || content.includes("\ufffd")) { skipped.push(name); continue; }
+    if (hash(content) !== meta.files[name]) changed.push({ name, content, fresh: !(name in meta.files) });
+  }
+  for (const [name, base] of Object.entries(meta.files)) if (base !== "binario" && !names.includes(name)) missing.push(name);
+  return { changed, missing, skipped };
+}
+
+// ---- Órdenes ----
+async function findProject(query) {
+  const projects = await tool("list_projects");
+  const found = projects.filter((p) => p.id === query || p.id.startsWith(query) || p.name.toLowerCase() === query.toLowerCase());
+  if (!found.length) throw new Fail("No encuentro ese proyecto. Mira: icegloo list");
+  if (found.length > 1) throw new Fail("Hay varios con ese nombre. Usa el ID de: icegloo list");
+  return found[0];
+}
+
+async function clone(query, target) {
+  if (!query) throw new Fail("Falta el proyecto: icegloo clone <nombre o ID>");
+  const project = await findProject(query);
+  const dir = path.resolve(target || project.name.replace(/[^\p{L}\p{N} _.-]/gu, "").replace(/^\.+/, "").trim() || project.id);
+  await mkdir(dir, { recursive: true });
+  if ((await readdir(dir)).length) throw new Fail("La carpeta ya tiene cosas: " + dir);
+  const root = await realpath(dir);
+  const meta = { project_id: project.id, name: project.name, files: {} };
+  for (const [name, content] of Object.entries(await remoteFiles(project.id))) {
+    if (content === null) { meta.files[name] = "binario"; say("Binario, se queda en la web: " + name); continue; }
+    await put(root, name, content);
+    meta.files[name] = hash(content);
+  }
+  await saveMeta(root, meta);
+  say(`Clonado «${project.name}» en ${dir}`);
+}
+
+async function status() {
+  const { dir, meta } = await findRoot();
+  const { changed, missing, skipped } = await changes(dir, meta);
+  say("Proyecto: " + meta.name);
+  for (const file of changed) say((file.fresh ? "nuevo:      " : "modificado: ") + file.name);
+  for (const name of missing) say("borrado aquí (en la web sigue): " + name);
+  for (const name of skipped) say("no se puede subir: " + name);
+  if (!changed.length && !missing.length) say("Sin cambios.");
+}
+
+async function pull() {
+  const { dir, meta } = await findRoot();
+  const remote = await remoteFiles(meta.project_id);
+  let count = 0;
+  for (const [name, content] of Object.entries(remote)) {
+    if (content === null) { meta.files[name] = "binario"; continue; }
+    const theirs = hash(content);
+    if (theirs === meta.files[name]) continue;
+    const mine = await local(dir, name);
+    if (mine === null || mine === content || hash(mine) === meta.files[name]) {
+      await put(dir, name, content);
+      await rm((await inside(dir, name)) + ".remoto", { force: true });
+      say("actualizado: " + name);
+    } else {
+      await writeFile((await inside(dir, name)) + ".remoto", content);
+      say(`CONFLICTO: ${name}. La versión de la web quedó en ${name}.remoto; junta los cambios y haz push.`);
+    }
+    meta.files[name] = theirs;
+    count += 1;
+  }
+  for (const name of Object.keys(meta.files)) {
+    if (name in remote) continue;
+    delete meta.files[name];
+    say("borrado en la web (tu copia se queda): " + name);
+    count += 1;
+  }
+  await saveMeta(dir, meta);
+  if (!count) say("Ya estás al día.");
+}
+
+async function push() {
+  const { dir, meta } = await findRoot();
+  const { changed, missing, skipped } = await changes(dir, meta);
+  for (const name of skipped) say("no se puede subir: " + name);
+  for (const name of missing) say("borrado solo aquí (para borrarlo en la web: icegloo rm " + name + ")");
+  if (!changed.length) return say("No hay nada que subir.");
+  // Si la web cambió desde tu último pull, no se sube nada.
+  const project = await tool("read_project", { project_id: meta.project_id });
+  const exists = new Set(project.files.map((file) => file.path));
+  for (const file of changed) {
+    if (!exists.has(file.name)) continue;
+    const theirs = (await tool("read_file", { project_id: meta.project_id, path: file.name })).content;
+    if (theirs === file.content) continue;
+    if (typeof theirs !== "string" || hash(theirs) !== meta.files[file.name]) throw new Fail(`${file.name} cambió en la web. Primero: icegloo pull`);
+  }
+  for (const file of changed) {
+    await tool("write_file", { project_id: meta.project_id, path: file.name, content: file.content });
+    meta.files[file.name] = hash(file.content);
+    await saveMeta(dir, meta);
+    await rm((await inside(dir, file.name)) + ".remoto", { force: true });
+    say("subido: " + file.name);
+  }
+}
+
+const yes = async (question) => /^s(i|í)?$/i.test((await ask(question + " (s/N) ")).trim());
+
+// Ruta escrita por el usuario (relativa a donde está) -> nombre dentro del proyecto.
+async function projectName(dir, typed) {
+  const name = path.relative(await realpath(dir), path.resolve(await realpath(process.cwd()), typed)).split(path.sep).join("/");
+  if (!safe(name)) throw new Fail("Nombre de archivo no válido: " + typed);
+  return name;
+}
+
+// Antes de borrar o renombrar: que la web no tenga cambios que no has visto.
+async function unchanged(meta, name) {
+  const theirs = (await tool("read_file", { project_id: meta.project_id, path: name })).content;
+  if (meta.files[name] !== "binario" && (typeof theirs !== "string" || hash(theirs) !== meta.files[name])) throw new Fail(`${name} cambió en la web o no lo tienes. Primero: icegloo pull`);
+}
+
+async function remove(typed) {
+  const { dir, meta } = await findRoot();
+  if (!typed) throw new Fail("Falta el archivo: icegloo rm <archivo>");
+  const name = await projectName(dir, typed);
+  await unchanged(meta, name);
+  const file = await inside(dir, name);
+  const content = await local(dir, name);
+  const edited = content !== null && meta.files[name] !== "binario" && hash(content) !== meta.files[name];
+  if (!await yes(`¿Borrar ${name} aquí y en la web?` + (edited ? " Tienes cambios sin subir que se perderán." : ""))) return say("No se borró.");
+  await tool("delete_file", { project_id: meta.project_id, path: name });
+  await rm(file, { force: true });
+  delete meta.files[name];
+  await saveMeta(dir, meta);
+  say("borrado: " + name);
+}
+
+async function move(from, to) {
+  const { dir, meta } = await findRoot();
+  if (!from || !to) throw new Fail("Uso: icegloo mv <actual> <nuevo>");
+  const name = await projectName(dir, from), next = await projectName(dir, to);
+  await unchanged(meta, name);
+  const source = await inside(dir, name), target = await inside(dir, next);
+  if (await lstat(target).catch(() => null)) throw new Fail("Ya existe aquí: " + next);
+  await tool("rename_file", { project_id: meta.project_id, path: name, new_path: next });
+  if (await lstat(source).catch(() => null)) {
+    await mkdir(path.dirname(target), { recursive: true });
+    await rename(source, target);
+  }
+  meta.files[next] = meta.files[name];
+  delete meta.files[name];
+  await saveMeta(dir, meta);
+  say(`renombrado: ${name} -> ${next}. Revisa los archivos que lo mencionaban.`);
+}
+
+async function apk(args) {
+  const update = args.indexOf("--actualizar");
+  const publication_id = update < 0 ? undefined : args.splice(update, 2)[1];
+  const [file, ...words] = args;
+  const title = words.join(" ").trim();
+  if (!file || !title) throw new Fail('Uso: icegloo apk <archivo.apk> "Título"');
+  if (!/\.apk$/i.test(file)) throw new Fail("El archivo debe terminar en .apk");
+  const info = await stat(file).catch(() => null);
+  if (!info?.isFile()) throw new Fail("No encuentro el archivo: " + file);
+  if (!info.size || info.size > 50 * 1024 * 1024) throw new Fail("El APK está vacío o pasa de 50 MB.");
+  if (!await yes(`«${title}» quedará visible para CUALQUIERA. ¿Publicar ${path.basename(file)}?`)) return say("No se publicó.");
+  const upload = await tool("prepare_apk_upload");
+  say("Subiendo…");
+  const response = await fetch(upload.upload_url, { method: "PUT", headers: { "Content-Type": upload.content_type }, body: await readFile(file) })
+    .catch(() => { throw new Fail("Se cortó la subida."); });
+  if (!response.ok) throw new Fail("No se pudo subir el APK (" + response.status + ").");
+  const done = await tool("publish_apk", { upload_id: upload.upload_id, title, file_name: path.basename(file), ...(publication_id ? { publication_id } : {}) });
+  say((done.updated ? "APK actualizado" : "APK publicado") + ". ID: " + done.published);
+}
+
+const ask = (question) => new Promise((resolve) => {
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+  reader.question(question, (answer) => { resolve(answer); reader.close(); });
+  reader.on("close", () => resolve(""));
+});
+
+async function publish(title) {
+  const { meta } = await findRoot();
+  if (!title) throw new Fail('Falta el título: icegloo publish "Mi juego"');
+  const answer = await ask(`«${title}» quedará visible para CUALQUIERA (se publica lo que ya subiste). ¿Publicar? (s/N) `);
+  if (!/^s(i|í)?$/i.test(answer.trim())) return say("No se publicó.");
+  await tool("publish_project", { project_id: meta.project_id, title });
+  say("Publicado en la Store.");
+}
+
+async function chat() {
+  for (const message of await tool("read_messages")) say(`[${message.from_user ? "Tú" : message.from}] ${message.content}`);
+}
+
+async function main([command, ...args]) {
+  switch (command) {
+    case "login": return login(args.includes("--publicar"));
+    case "logout":
+      await rm(SESSION, { force: true });
+      return say("Sesión borrada de este equipo. Para anular el acceso, revócalo en IceGloo → Conectores.");
+    case "list":
+      for (const p of await tool("list_projects")) say(`${p.id.slice(0, 8)}  ${p.name}`);
+      return;
+    case "create": {
+      if (!args.length) throw new Fail("Falta el nombre.");
+      const made = await tool("create_project", { name: args.join(" ") });
+      return say(`Creado. Ahora: icegloo clone ${made.id.slice(0, 8)}`);
+    }
+    case "clone": return clone(args[0], args[1]);
+    case "status": return status();
+    case "pull": return pull();
+    case "push": return push();
+    case "publish": return publish(args.join(" ").trim());
+    case "rm": return remove(args[0]);
+    case "mv": return move(args[0], args[1]);
+    case "apk": return apk(args);
+    case "chat": return chat();
+    case "send": {
+      if (!args.length) throw new Fail("Falta el mensaje.");
+      await tool("send_message", { content: args.join(" ") });
+      return say("Enviado.");
+    }
+    default: say(HELP);
+  }
+}
+
+main(process.argv.slice(2)).catch((error) => {
+  console.error(clean(error instanceof Fail ? error.message : "Error: " + error.message));
+  process.exitCode = 1;
+});
