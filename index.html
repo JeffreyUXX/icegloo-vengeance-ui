@@ -28,6 +28,7 @@
   <script defer src="config.js"></script>
   <script defer src="sandbox.js"></script>
   <script defer src="store.js"></script>
+  <script defer src="conectores.js"></script>
   <script defer src="mcp.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
@@ -293,13 +294,25 @@
       </section>
 
       <section id="mcpView" class="view" hidden>
-        <div class="box" id="linkBox">
+        <div class="box con-wide" id="linkBox">
           <h2>Conectar una IA a tu IceGloo</h2>
           <p class="muted">Añade esta dirección como conector MCP en tu IA. Te pedirá iniciar sesión en IceGloo y elegir los permisos.</p>
-          <div class="row"><input id="linkUrl" class="input" type="text" readonly aria-label="Dirección del conector" value="https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo"><button id="linkCopy" class="btn" type="button">Copiar</button></div>
+          <div class="con-url"><input id="linkUrl" class="input" type="text" readonly aria-label="Dirección del conector" value="https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo"><button id="linkCopy" class="btn btn--main" type="button">Copiar</button></div>
           <h3>Apps con acceso</h3>
           <p id="linkStatus" class="muted" role="status"></p>
-          <ul id="linkList" class="tool-list"></ul>
+          <ul id="linkList" class="app-grid"></ul>
+        </div>
+        <div class="box con-wide" id="guideBox">
+          <h2>Atajos para conectar</h2>
+          <p class="muted">Toca tu IA y sigue los pasos.</p>
+          <div id="guideTiles" class="tiles"></div>
+          <div id="guidePanel" class="guide" hidden></div>
+        </div>
+        <div class="box con-wide" id="termBox">
+          <h2>Conectar tu terminal (Termux)</h2>
+          <p class="muted">Tus IA podrán pedir comandos en tu teléfono. Tú apruebas cada uno.</p>
+          <ol id="termSteps" class="steps"></ol>
+          <details><summary>Más comandos</summary><dl id="termMore" class="commands"></dl></details>
         </div>
         <div class="box" id="agentBox">
           <h2>IA por API</h2>
@@ -314,11 +327,13 @@
               <label>Modelo<select id="agentModel" class="input"></select></label>
               <label class="check"><input id="agentWrite" type="checkbox" checked> Puede escribir archivos y tareas</label>
               <button id="agentAdd" class="btn btn--main" type="submit" disabled>Agregar</button>
+              <a id="agentKeyLink" class="key-link" target="_blank" rel="noopener noreferrer" href="https://aistudio.google.com/apikey">Conseguir una clave ↗</a>
               <span id="agentStatus" class="muted" role="status"></span>
             </form>
         </div>
-        <h2>Probar otro servidor MCP</h2>
-        <form id="mcpForm" class="box" novalidate>
+        <div class="box" id="otherBox">
+          <h2>Otros servidores MCP</h2>
+        <form id="mcpForm" novalidate>
           <label>Nombre de la conexión<input id="mcpName" class="input" type="text" maxlength="60" autocomplete="off"></label>
           <label>URL del servidor MCP<input id="mcpUrl" class="input" type="url" maxlength="500" placeholder="https://ejemplo.com/mcp" autocomplete="off"></label>
           <p class="muted">Transporte: Streamable HTTP. Solo servidores públicos sin autenticación.</p>
@@ -327,9 +342,10 @@
           <div id="mcpResult"></div>
           <div class="row"><button id="mcpTest" class="btn btn--main" type="submit">Probar conexión</button><button id="mcpSave" class="btn" type="button" disabled>Guardar conexión</button></div>
         </form>
-        <h2>Conexiones guardadas</h2>
-        <p id="mcpListStatus" class="muted" role="status"></p>
-        <div id="mcpList" class="store-grid"></div>
+          <h3>Conexiones guardadas</h3>
+          <p id="mcpListStatus" class="muted" role="status"></p>
+          <div id="mcpList" class="saved-list"></div>
+        </div>
       </section>
 
       <section id="settingsView" class="view" hidden>
