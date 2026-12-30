@@ -196,7 +196,10 @@
     event.preventDefault();
     const form = forms.login;
     if (!form.reportValidity()) return;
-    const email = byId("loginEmail").value.trim();
+    // Las cuentas de administración entran con su identificador: admin1 … admin8.
+    let email = byId("loginEmail").value.trim();
+    if (/^admin[1-8]$/i.test(email)) email = email.toLowerCase() + "@admin.icegloo.invalid";
+    else if (!/^[^@\s]+@[^@\s]+$/.test(email)) { setStatus("Escribe un correo válido.", "error"); return; }
     const password = byId("loginPassword").value;
     setBusy(form, true);
     setStatus("Comprobando tu acceso…", "info");

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes" };
+  const VIEWS = { store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes", admin: "Administración" };
   const open = []; // pestañas abiertas del proyecto actual
   const folded = new Set();
   const prefs = {
@@ -70,6 +70,7 @@ mostrar();
     window.IceMcp?.show(view);
     window.IceSections?.show(view);
     window.IceGroups?.show(view);
+    window.IceAdmin?.show(view);
     if (view === "studio") refreshProjects();
     if (view === "studio") requestAnimationFrame(() => state.editor?.refresh());
   }
@@ -559,6 +560,7 @@ mostrar();
     byId("app").hidden = false;
     byId("settingsEmail").textContent = user.email || "Tu cuenta";
     window.IceSections?.mount(client, user);
+    window.IceAdmin?.mount(client, user);
     startEditor();
     applySettings();
     show(prefs.get("view", "store"));
@@ -581,6 +583,7 @@ mostrar();
     window.IceMcp?.reset();
     window.IceSections?.reset();
     window.IceGroups?.reset();
+    window.IceAdmin?.reset();
     Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, base: null, dirty: false });
     byId("teamDialog").hidden = true;
     byId("historyBox").hidden = true;
