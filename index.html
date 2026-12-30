@@ -30,6 +30,8 @@
   <script defer src="store.js"></script>
   <script defer src="conectores.js"></script>
   <script defer src="mcp.js"></script>
+  <script defer src="secciones.js"></script>
+  <script defer src="grupos.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -102,6 +104,14 @@
           </form>
 
           <form id="registerForm" class="auth-form" hidden novalidate>
+            <div class="field">
+              <label for="registerUsername">Nombre de usuario</label>
+              <div class="input-wrap">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M5 19.5c1.4-3.4 4-5 7-5s5.600 1.600 7 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="tu_nombre" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}">
+              </div>
+              <small class="field-hint">De 3 a 20 letras, números, punto o guion bajo.</small>
+            </div>
             <div class="field">
               <label for="registerEmail">Correo electrónico</label>
               <div class="input-wrap">
@@ -177,9 +187,13 @@
     <nav class="nav" aria-label="Secciones">
       <button type="button" data-view="store">Store</button>
       <button type="button" data-view="studio">Studio</button>
+      <button type="button" data-view="library">Biblioteca</button>
+      <button type="button" data-view="groups">Grupos</button>
       <button type="button" data-view="chat">Chat</button>
       <button type="button" data-view="mcp">Conectores</button>
       <button type="button" id="collabButton">👥 Colaborar</button>
+      <button type="button" data-view="news">Novedades</button>
+      <button type="button" data-view="account">Cuenta</button>
       <button type="button" data-view="settings">Ajustes</button>
     </nav>
     <main class="content">
@@ -346,6 +360,77 @@
           <p id="mcpListStatus" class="muted" role="status"></p>
           <div id="mcpList" class="saved-list"></div>
         </div>
+      </section>
+
+      <section id="libraryView" class="view" hidden>
+        <p id="libraryStatus" class="muted" role="status"></p>
+        <h2>Proyectos</h2>
+        <div id="libraryProjects" class="store-grid"></div>
+        <h2>Publicado en la Store</h2>
+        <div id="libraryItems" class="store-grid"></div>
+      </section>
+
+      <section id="groupsView" class="view" hidden>
+        <p id="groupStatus" class="muted" role="status"></p>
+        <div id="groupHome">
+          <form id="groupForm" class="box" novalidate>
+            <h2>Crear un grupo</h2>
+            <label>Nombre<input id="groupName" class="input" type="text" maxlength="60" autocomplete="off"></label>
+            <label>Descripción<input id="groupDescription" class="input" type="text" maxlength="500" autocomplete="off"></label>
+            <button class="btn btn--main" type="submit">Crear grupo</button>
+          </form>
+          <div id="groupList" class="store-grid"></div>
+        </div>
+        <div id="groupDetail" hidden>
+          <div class="row"><button id="groupBack" class="btn" type="button">← Mis grupos</button><h2 id="groupTitle"></h2></div>
+          <p id="groupAbout" class="muted"></p>
+          <div class="box">
+            <h3>Proyectos del grupo</h3>
+            <ul id="groupProjects" class="plain-list"></ul>
+            <div class="row"><select id="groupProjectPick" class="input" aria-label="Proyecto para añadir"></select><button id="groupProjectAdd" class="btn" type="button">Añadir al grupo</button></div>
+            <p class="muted">Todos los miembros podrán ver y editar lo que añadas.</p>
+          </div>
+          <div class="box">
+            <h3>Miembros</h3>
+            <ul id="groupMembers" class="plain-list"></ul>
+            <form id="groupInvite" class="row" novalidate><input id="groupInviteName" class="input" type="text" maxlength="20" placeholder="Nombre de usuario" autocomplete="off" aria-label="Nombre de usuario"><button class="btn" type="submit">Invitar</button></form>
+          </div>
+          <div class="box">
+            <h3>Chat del grupo</h3>
+            <div id="groupMessages"></div>
+            <form id="groupSend" class="row" novalidate><input id="groupMessage" class="input" type="text" maxlength="2000" placeholder="Escribe al grupo…" autocomplete="off" aria-label="Mensaje al grupo"><button class="btn btn--main" type="submit">Enviar</button></form>
+          </div>
+          <button id="groupLeave" class="btn btn--danger" type="button"></button>
+        </div>
+      </section>
+
+      <section id="newsView" class="view" hidden><div id="newsList"></div></section>
+
+      <section id="accountView" class="view" hidden>
+        <div class="box account-head">
+          <span id="accountAvatar" class="avatar avatar--big"></span>
+          <div><h2 id="accountName"></h2><p id="accountDetails" class="muted"></p></div>
+          <div class="row"><label class="btn">Cambiar foto<input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button id="avatarRemove" class="btn" type="button">Quitar foto</button></div>
+        </div>
+        <form id="usernameForm" class="box" novalidate>
+          <h3>Nombre de usuario</h3>
+          <input id="usernameInput" class="input" type="text" maxlength="20" autocomplete="username" aria-label="Nombre de usuario">
+          <p class="muted">De 3 a 20 letras, números, punto o guion bajo.</p>
+          <button class="btn btn--main" type="submit">Guardar nombre</button>
+        </form>
+        <form id="emailForm" class="box" novalidate>
+          <h3>Cambiar correo</h3>
+          <input id="emailInput" class="input" type="email" maxlength="254" autocomplete="email" placeholder="Correo nuevo" aria-label="Correo nuevo">
+          <p class="muted">Te enviaremos enlaces de confirmación. El cambio se aplica al confirmarlos.</p>
+          <button class="btn btn--main" type="submit">Cambiar correo</button>
+        </form>
+        <form id="passwordForm" class="box" novalidate>
+          <h3>Cambiar clave</h3>
+          <input id="currentPassword" class="input" type="password" autocomplete="current-password" placeholder="Clave actual" aria-label="Clave actual">
+          <input id="nextPassword" class="input" type="password" autocomplete="new-password" placeholder="Clave nueva (mínimo 12)" aria-label="Clave nueva">
+          <button class="btn btn--main" type="submit">Cambiar clave</button>
+        </form>
+        <p id="profileStatus" class="muted" role="status"></p>
       </section>
 
       <section id="settingsView" class="view" hidden>
