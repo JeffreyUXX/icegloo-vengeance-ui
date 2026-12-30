@@ -8,6 +8,8 @@
     studio: '<path d="m8 6-5 6 5 6m8-12 5 6-5 6m-3-15-2 18"/>',
     chat: '<path d="M20 11a8 8 0 0 1-8 8H5l1.5-3.5A8 8 0 1 1 20 11Z"/>',
     mcp: '<path d="m8 3 0 5m8-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4"/>',
+    docs: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>',
+    plans: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="m10 3-.7 2.4-2 .9-2.3-1-2 3.4 1.8 1.7v2.9L3 15l2 3.5 2.3-1 2 .9L10 21h4l.7-2.6 2-.9 2.3 1 2-3.5-1.8-1.6v-2.9L21 8.8l-2-3.5-2.3 1-2-.9L14 3Z"/>'
   };
 
@@ -34,7 +36,7 @@
     Conectores: "Administra las herramientas de IA conectadas a tu espacio.",
     Ajustes: "Personaliza tu espacio de trabajo y tu editor."
   };
-  new MutationObserver(() => {
+  if (workspaceDescription) new MutationObserver(() => {
     workspaceDescription.textContent = descriptions[viewTitle.textContent] || "";
   }).observe(viewTitle, { childList: true, characterData: true, subtree: true });
 
@@ -90,25 +92,6 @@
     });
   });
 
-  const carouselCards = [...document.querySelectorAll(".carousel-card")];
-  let carouselIndex = 0;
-  function renderCarousel() {
-    carouselCards.forEach((card, index) => {
-      const offset = (index - carouselIndex + carouselCards.length) % carouselCards.length;
-      const position = ["center", "right", "back", "left"][offset];
-      card.dataset.position = position;
-      card.setAttribute("aria-hidden", String(position !== "center"));
-    });
-    document.getElementById("carouselCount").textContent = String(carouselIndex + 1).padStart(2, "0") + " / 04";
-  }
-  document.querySelectorAll("[data-carousel-step]").forEach((button) => {
-    button.addEventListener("click", () => {
-      carouselIndex = (carouselIndex + Number(button.dataset.carouselStep) + carouselCards.length) % carouselCards.length;
-      renderCarousel();
-    });
-  });
-  renderCarousel();
-
   const examples = [
     ["Creador", "Creo una página en Studio, reviso la vista previa y anoto los cambios pendientes en el chat del equipo."],
     ["Equipo", "Organizamos los archivos del proyecto y usamos las tareas del chat para repartir el trabajo."],
@@ -154,10 +137,10 @@
   });
 
   const publicItems = [
-    ["Cómo funciona", "#como-funciona"], ["Por qué IceGloo", "#por-que"], ["Planes", "#planes"]
+    ["Inicio", "#inicio"], ["Herramientas", "#como-funciona"], ["Por qué IceGloo", "#por-que"]
   ];
   const workspaceItems = [
-    ["Store", "store"], ["Studio", "studio"], ["Chat", "chat"], ["Conectores", "mcp"], ["Ajustes", "settings"]
+    ["Store", "store"], ["Studio", "studio"], ["Chat", "chat"], ["Conectores", "mcp"], ["Biblioteca", "docs"], ["Planes", "plans"], ["Ajustes", "settings"]
   ];
   function renderSearch() {
     const workspace = document.body.classList.contains("workspace-active");
@@ -190,6 +173,7 @@
     query.focus();
   }
   document.querySelectorAll("[data-search-open]").forEach((button) => button.addEventListener("click", openSearch));
+  document.getElementById("topSearch").addEventListener("click", () => window.dispatchEvent(new Event("icegloo:search")));
   query.addEventListener("input", renderSearch);
   document.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {

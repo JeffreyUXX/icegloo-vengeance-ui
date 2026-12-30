@@ -1,10 +1,12 @@
-const CACHE_NAME = "icegloo-shell-v12";
+const CACHE_NAME = "icegloo-shell-v13";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./design.css",
   "./design.js",
+  "./experience.css",
+  "./experience.js",
   "./vendor/vengeance.js",
   "./vendor/vengeance.css",
   "./config.js",

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="design.css">
   <link rel="stylesheet" href="vendor/vengeance.css">
+  <link rel="stylesheet" href="experience.css">
   <title>IceGloo — Tu espacio empieza aquí</title>
   <script defer src="vendor/supabase.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.js"></script>
@@ -36,6 +37,7 @@
   <script defer src="app.js"></script>
   <script defer src="design.js"></script>
   <script defer src="vendor/vengeance.js"></script>
+  <script defer src="experience.js"></script>
 </head>
 <body>
   <div class="ambient ambient--one" aria-hidden="true"></div>
@@ -45,7 +47,7 @@
     <header class="topbar">
       <a class="brand" href="#inicio" aria-label="IceGloo, inicio"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a>
       <nav class="public-nav" aria-label="Navegación principal">
-        <a href="#como-funciona">Cómo funciona</a><a href="#por-que">Por qué IceGloo</a><a href="#planes">Planes</a>
+        <a href="#inicio">Inicio</a><a href="#como-funciona">Herramientas</a><a href="#por-que">Por qué IceGloo</a>
       </nav>
       <div class="top-actions">
         <button class="search-trigger" type="button" data-search-open aria-label="Buscar"><span aria-hidden="true">⌕</span><kbd>Ctrl K</kbd></button>
@@ -64,6 +66,7 @@
         </div>
       </section>
 
+      <section class="welcome-guide" aria-labelledby="guideTitle"><div><span class="section-label">GUÍA DE BIENVENIDA</span><h2 id="guideTitle">Conoce tu espacio.</h2><p>IceGloo reúne tus proyectos, la edición y las conversaciones del equipo. Empieza por conocer las herramientas y elige cómo trabajar.</p></div><div class="guide-steps"><article><b>01</b><h3>Explora</h3><p>Descubre proyectos y herramientas en Store.</p></article><article><b>02</b><h3>Crea</h3><p>Organiza archivos y revisa tu sitio en Studio.</p></article><article><b>03</b><h3>Colabora</h3><p>Usa Chat y las tareas de tu proyecto.</p></article></div></section>
       <section class="preview-frame" aria-label="Vista previa interactiva de IceGloo">
         <div class="preview-chrome"><span class="window-dots" aria-hidden="true">● ● ●</span><span>IceGloo / Workspace</span><span class="preview-badge">VISTA PREVIA</span></div>
         <div class="preview-body">
@@ -91,24 +94,7 @@
 
       <section id="como-funciona" class="landing-section">
         <div class="section-heading"><span class="section-label">01 / EL ESPACIO</span><h2>Una mesa de trabajo para tus ideas.</h2><p>Los proyectos suelen quedar repartidos entre editores, archivos y conversaciones. IceGloo reúne esas piezas para que puedas avanzar desde un mismo lugar.</p></div>
-        <div class="bento-grid">
-          <article class="bento bento-wide"><div class="orbit-art" aria-hidden="true"><i></i><i></i><i></i><img src="assets/icegloo-mark.svg" alt=""></div><h3>Un espacio conectado</h3><p>Studio, Store y Chat comparten la misma navegación para pasar de una tarea a otra.</p></article>
-          <article class="bento"><span class="bento-icon">⌘</span><h3>Ice Code</h3><p>Edita HTML, CSS y JavaScript, organiza archivos y abre una vista previa de tu proyecto.</p></article>
-          <article class="bento"><span class="bento-icon">◉</span><h3>Chat de equipo</h3><p>Reúne conversaciones, tareas y memoria de trabajo con tus agentes conectados.</p></article>
-          <article class="bento"><span class="bento-icon">▦</span><h3>Store</h3><p>Explora páginas, juegos y aplicaciones, y consulta tus publicaciones.</p></article>
-        </div>
-        <div class="feature-carousel" aria-label="Carrusel de herramientas">
-          <div class="carousel-track">
-            <article class="carousel-card"><span class="carousel-symbol">⌘</span><small>01 / STUDIO</small><h3>Ice Code</h3><p>Edita archivos y prueba tu sitio desde el espacio de trabajo.</p></article>
-            <article class="carousel-card"><span class="carousel-symbol">▦</span><small>02 / STORE</small><h3>Explorar</h3><p>Descubre páginas, juegos y aplicaciones publicadas.</p></article>
-            <article class="carousel-card"><span class="carousel-symbol">◉</span><small>03 / CHAT</small><h3>Equipo</h3><p>Reúne conversaciones, tareas y memoria del proyecto.</p></article>
-            <article class="carousel-card"><span class="carousel-symbol">⌁</span><small>04 / CONECTORES</small><h3>Agentes</h3><p>Conecta herramientas de IA a tu espacio de trabajo.</p></article>
-          </div>
-          <div class="carousel-controls">
-            <span id="carouselCount" aria-live="polite">01 / 04</span>
-            <div><button type="button" data-carousel-step="-1" aria-label="Herramienta anterior">←</button><button type="button" data-carousel-step="1" aria-label="Herramienta siguiente">→</button></div>
-          </div>
-        </div>
+        <div class="tool-explorer"><div class="tool-tabs" role="group" aria-label="Herramientas de IceGloo"></div><article class="tool-stage" aria-live="polite"><div class="tool-visual" aria-hidden="true"><div class="tool-window"><div class="tool-window-bar">● ● ●</div><div class="tool-window-body"></div></div></div><div class="tool-copy"><span class="section-label" id="toolLabel"></span><h3 id="toolTitle"></h3><p id="toolDescription"></p><button type="button" class="quiet-action" id="toolGuide">Ver guía de uso ↗</button></div></article></div>
       </section>
 
       <section id="por-que" class="landing-section">
@@ -126,19 +112,12 @@
         </div>
       </section>
 
-      <section id="planes" class="landing-section">
-        <div class="section-heading"><span class="section-label">03 / PLANES DE EJEMPLO</span><h2>Conoce los planes.</h2><p>Precios ilustrativos para explorar la interfaz. No se realizan cobros ni se activan suscripciones.</p></div>
-        <div class="pricing-grid">
-          <article><small>PERSONAL</small><h3>Inicio</h3><div class="price">$0 <span>/ mes</span></div><p>Para conocer el espacio y empezar a crear.</p><ul><li>Studio e Ice Code</li><li>Vista previa de proyectos</li><li>Store</li></ul></article>
-          <article class="featured-plan"><small>PROPUESTA</small><h3>Creator</h3><div class="price">$9 <span>/ mes</span></div><p>Una propuesta para proyectos creativos frecuentes.</p><ul><li>Herramientas de Inicio</li><li>Organización de proyectos</li><li>Chat de equipo</li></ul></article>
-          <article><small>EQUIPO</small><h3>Team</h3><div class="price">$19 <span>/ mes</span></div><p>Una propuesta para equipos que colaboran.</p><ul><li>Herramientas de Creator</li><li>Proyectos de equipo</li><li>Conectores de IA</li></ul></article>
-        </div>
-      </section>
       <section class="landing-cta"><h2>Tu próximo proyecto empieza aquí.</h2><button class="liquid-action" type="button" data-open-auth="register">Crear cuenta <span aria-hidden="true">↗</span></button></section>
     </main>
 
     <dialog id="accessDialog" class="access-dialog" aria-label="Acceso a IceGloo">
       <button class="dialog-close" type="button" data-close-access aria-label="Cerrar acceso">×</button>
+      <aside class="access-intro"><span class="section-label">ICEGLOO / GUÍA</span><h2>Tu espacio de trabajo.</h2><p>Un lugar para crear sitios, organizar proyectos y colaborar con tu equipo.</p><ol><li><b>01 · Crea</b><span>Abre Studio y organiza tus archivos.</span></li><li><b>02 · Explora</b><span>Encuentra proyectos en Store.</span></li><li><b>03 · Colabora</b><span>Reúne tareas y conversaciones en Chat.</span></li></ol><p class="intro-note">Tras entrar encontrarás la biblioteca de ayuda y los planes de demostración.</p></aside>
       <section class="auth-card" aria-label="Acceso a IceGloo">
         <div class="card-topline"><span class="card-kicker">BIENVENIDO A ICEGLOO</span><span class="lock-label"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="7" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5.2 7V4.9a2.8 2.8 0 0 1 5.6 0V7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> CONEXIÓN SEGURA</span></div>
 
@@ -230,7 +209,7 @@
         <div class="card-bottom"><span>ICEGLOO <span class="bottom-slash">/</span> ACCESO</span><span>01 — TU CUENTA</span></div>
       </section>
     </dialog>
-    <footer class="site-footer"><span>© <span id="year"></span> IceGloo</span><a href="#inicio">Volver arriba ↑</a></footer>
+    <footer class="site-footer"><div class="footer-brand"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"><p>Un espacio para crear y colaborar.</p></div><div class="footer-links"><a href="#inicio">Inicio</a><a href="#como-funciona">Herramientas</a><a href="#por-que">Por qué IceGloo</a></div><a class="footer-social" href="https://github.com/JeffreyUXX/icegloo-vengeance-ui" target="_blank" rel="noopener noreferrer" aria-label="Repositorio en GitHub">GitHub ↗</a><small>© <span id="year"></span> IceGloo</small></footer>
   </div>
   <dialog id="searchDialog" class="search-dialog" aria-labelledby="searchTitle">
     <div class="search-dialog-head"><strong id="searchTitle">Buscar en IceGloo</strong><button class="dialog-close" type="button" data-close-search aria-label="Cerrar búsqueda">×</button></div>
@@ -238,22 +217,33 @@
     <div id="searchResults" class="search-results"></div>
   </dialog>
   <div id="app" hidden>
+    <header class="apptop">
+      <span class="apptop-brand"><img src="assets/icegloo-icon-192.png" alt=""> IceGloo.</span>
+      <input id="topSearch" class="input" type="search" placeholder="Buscar en IceGloo... (Ctrl K)" aria-label="Buscar en IceGloo" readonly>
+      <div class="apptop-actions">
+        <button id="themeButton" class="icon-btn desk" type="button" aria-label="Cambiar tema">☀</button>
+        <button id="userButton" class="user-btn desk" type="button"><span id="userAvatar" class="avatar"></span><span id="userName"></span> ⌄</button>
+        <button id="topTeam" class="icon-btn phone" type="button" aria-label="Colaborar">👥</button>
+        <button id="topRun" class="icon-btn phone" type="button" aria-label="Ejecutar">▷</button>
+        <button id="menuButton" class="icon-btn phone" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      </div>
+    </header>
     <nav class="nav" aria-label="Secciones">
-      <a class="workspace-brand" href="#" aria-label="IceGloo Workspace"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a><span class="nav-caption">WORKSPACE</span>
       <button type="button" data-view="store">Store</button>
       <button type="button" data-view="studio">Studio</button>
       <button type="button" data-view="chat">Chat</button>
       <button type="button" data-view="mcp">Conectores</button>
+      <button type="button" id="collabButton">👥 Colaborar</button>
+      <button type="button" data-view="docs">Biblioteca</button>
+      <button type="button" data-view="plans">Planes</button>
       <button type="button" data-view="settings">Ajustes</button>
     </nav>
     <main class="content">
-      <div class="workspace-toolbar"><span>Workspace</span><button class="search-trigger" type="button" data-search-open><span aria-hidden="true">⌕</span> Buscar <kbd>Ctrl K</kbd></button></div>
       <div class="title-row">
-        <div><h1 id="viewTitle">Store</h1><p id="viewSub" class="muted" hidden>Chat del equipo</p><p id="workspaceDescription" class="workspace-description">Explora páginas, juegos y aplicaciones de la comunidad.</p></div>
-        <button id="panelButton" class="btn btn--main" type="button" aria-expanded="false" hidden>⚙ <span class="wide">Opciones</span><span class="narrow">Panel del Chat</span></button>
+        <h1 id="viewTitle">Store</h1>
       </div>
 
-      <section id="storeView" class="view">
+<section id="storeView" class="view">
         <div id="storeTabs" class="files" role="group" aria-label="Apartados">
           <button type="button" class="file-chip" data-tab="web">Páginas</button>
           <button type="button" class="file-chip" data-tab="juego">Juegos</button>
@@ -268,37 +258,63 @@
         <div id="storeList" class="store-grid"></div>
       </section>
 
-      <section id="studioView" class="view" hidden>
-        <div class="row">
+<section id="studioView" class="view" hidden>
+        <div class="studio-head">
+          <h2>IceGloo Studio</h2>
+          <button id="teamPill" class="team-pill" type="button" hidden></button>
+          <button id="publishButton" class="btn btn--main" type="button">⇪ Publicar</button>
+          <button id="teamButton" class="btn desk" type="button">👤+ Invitar</button>
           <select id="projectSelect" class="input" aria-label="Proyecto"></select>
-          <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
-          <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
-          <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
-          <button id="teamButton" class="btn" type="button" hidden>👥 Equipo</button>
-          <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar</button>
+          <details id="projectMenu" class="menu">
+            <summary class="btn" aria-label="Opciones del proyecto">⋯</summary>
+            <div class="menu-list">
+              <label>Nombre<input id="projectName" class="input" type="text" maxlength="80"></label>
+              <label>Archivo principal ★<select id="mainSelect" class="input"></select></label>
+              <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
+              <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
+              <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
+              <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar proyecto</button>
+            </div>
+          </details>
         </div>
-        <div class="row"><input id="projectName" class="input" type="text" maxlength="80" aria-label="Nombre del proyecto"><span id="saveState" role="status"></span></div>
-        <div class="row">
-          <button id="newFileButton" class="btn" type="button">+ Archivo</button>
-          <label class="btn">Importar<input id="importInput" type="file" multiple hidden></label>
-          <button id="renameFileButton" class="btn" type="button">Renombrar</button>
-          <button id="deleteFileButton" class="btn btn--danger" type="button">Borrar</button>
-          <button id="historyButton" class="btn" type="button">Historial</button>
-        </div>
-        <div id="fileList" class="files"></div>
-        <div id="historyBox" class="box" hidden><strong>Versiones anteriores</strong><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
-        <div id="codeEditor" aria-label="Editor de código"></div>
-        <div class="row" style="margin-top:10px">
-          <label>Archivo principal ★ <select id="mainSelect" class="input"></select></label>
-          <button id="runButton" class="btn btn--main" type="button">▶ Ejecutar</button>
-          <button id="publishButton" class="btn" type="button">Publicar</button>
+        <div class="studio-grid">
+          <aside id="explorer" aria-label="Explorador">
+            <div class="explorer-head"><span>EXPLORADOR</span>
+              <button id="newFileButton" class="icon-btn" type="button" title="Nuevo archivo" aria-label="Nuevo archivo">＋</button>
+              <label class="icon-btn" title="Importar">⇧<input id="importInput" type="file" multiple hidden></label>
+              <button id="renameFileButton" class="icon-btn" type="button" title="Renombrar" aria-label="Renombrar">✎</button>
+              <button id="deleteFileButton" class="icon-btn" type="button" title="Borrar" aria-label="Borrar archivo">🗑</button>
+            </div>
+            <div id="fileList"></div>
+          </aside>
+          <div class="editor-col">
+            <div class="tabbar">
+              <button id="explorerToggle" class="icon-btn phone" type="button" aria-label="Archivos" aria-expanded="false">🗂</button>
+              <div id="openTabs"></div>
+              <span id="saveState" role="status"></span>
+              <button id="runButton" class="btn btn--main desk" type="button">▶ Ejecutar</button>
+            </div>
+            <div id="codeEditor" aria-label="Editor de código"></div>
+            <div class="bottom-panel">
+              <button id="historyButton" class="bottom-tab" type="button">🕘 Historial</button>
+              <div id="historyBox" hidden><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
+            </div>
+          </div>
+          <div id="studioDock"></div>
         </div>
       </section>
 
       <section id="chatView" class="view" hidden>
-        <div id="chatPanel" role="dialog" aria-label="Panel del Chat" hidden>
-          <div class="panel-head"><strong>⚙ Panel del Chat</strong><button id="panelClose" type="button" aria-label="Cerrar">✕</button></div>
-        <details class="box" id="teamBox">
+        <div id="chatDock">
+          <div class="dock-title">Chat del equipo</div>
+          <div class="dock-bar">
+            <label class="ai-project">Proyecto de la IA <select id="aiProject" class="input"></select></label>
+            <button id="panelButton" class="btn" type="button" aria-expanded="false">⚙ <span class="desk">Opciones del Chat</span><span class="phone">Panel del Chat</span></button>
+          </div>
+          <button id="aiHere" class="btn btn--main" type="button" hidden></button>
+          <div id="chatPanel" role="group" aria-label="Panel del Chat" hidden>
+            <div class="panel-head phone"><strong>⚙ Panel del Chat</strong><button id="panelClose" type="button" aria-label="Cerrar">✕</button></div>
+            <details class="box" id="teamBox">
           <summary>Equipo de IA</summary>
           <p class="muted">Elige la coordinadora: ella reparte los roles. Las IA aparecen aquí al conectarlas en la sección Conectores.</p>
           <p id="teamStatus" class="muted" role="status"></p>
@@ -319,15 +335,17 @@
             <div class="row"><button class="btn" type="submit">Guardar memoria</button><span id="memoryStatus" class="muted" role="status"></span></div>
           </form>
         </details>
-          <button id="chatClear" class="btn btn--danger" type="button">🗑 Borrar chat</button>
-        </div>
-        <div id="chatMain">
+          <button id="panelCollab" class="btn" type="button">👥 Sesión de Colaboración</button>
+            <button id="chatClear" class="btn btn--danger" type="button">🗑 Borrar chat</button>
+          </div>
+          <div id="chatMain">
           <strong>Chat del equipo</strong>
-          <p class="muted">Las IA por API responden solas (llámalas con @Nombre o @todos). A las de MCP cópiales su instrucción en Equipo de IA.</p>
+          <p class="muted">Llama a las IA por API con @Nombre o @todos. A las de MCP cópiales su instrucción en Equipo de IA.</p>
           <div id="chatList" aria-live="polite"></div>
           <span id="chatStatus" class="muted" role="status"></span>
           <div id="mentionMenu" hidden></div>
-          <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo..." aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+          <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo o menciona con @…" aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+        </div>
         </div>
       </section>
 
@@ -371,10 +389,12 @@
         <div id="mcpList" class="store-grid"></div>
       </section>
 
+      <section id="docsView" class="view" hidden><div id="docsBrowser" class="docs-browser"></div></section>
+      <section id="plansView" class="view" hidden><div id="plansPanel"></div></section>
       <section id="settingsView" class="view" hidden>
         <div class="box">
           <p class="muted">Cuenta</p><p id="settingsEmail"></p>
-          <div class="row"><label>Tema <select id="themeSelect" class="input"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label></div>
+          <div class="row"><label>Tema <select id="themeSelect" class="input"><option value="dark">Oscuro</option><option value="auto">Auto</option><option value="light">Claro</option></select></label></div>
           <div class="row"><label>Letra del editor <select id="fontSelect" class="input"><option value="12">Pequeña</option><option value="14">Normal</option><option value="17">Grande</option></select></label></div>
           <label class="check"><input id="wrapCheck" type="checkbox"> Ajustar líneas largas en el editor</label>
           <label class="check"><input id="numbersCheck" type="checkbox"> Mostrar números de línea</label>
@@ -419,6 +439,8 @@
       <h2>Equipo del proyecto</h2>
       <p class="muted">Quien invites podrá ver y editar este proyecto al entrar a IceGloo con ese correo. No se envía ningún email: avísale tú.</p>
       <ul id="memberList"></ul>
+      <p id="teamSolo" class="muted" hidden>Este proyecto es solo tuyo. Para invitar gente crea una copia Team con los mismos archivos.</p>
+      <button id="makeTeamButton" class="btn btn--main" type="button" hidden>Crear copia Team</button>
       <label id="inviteField">Correo de la persona<input id="memberEmail" class="input" type="email" maxlength="254" autocomplete="off"></label>
       <p id="teamError" class="error" role="status"></p>
       <button id="inviteButton" class="btn btn--main" type="submit">Invitar</button>
@@ -426,6 +448,7 @@
       <button id="closeTeamButton" class="btn" type="button">Cerrar</button>
     </form>
   </div>
+<dialog id="welcomeDialog" class="welcome-dialog"><span class="section-label">ICEGLOO / BIENVENIDA</span><h2>Tu espacio está listo.</h2><p>Explora tus herramientas o compara los planes de demostración. Puedes volver a ellos desde el menú lateral.</p><div class="welcome-actions"><button type="button" class="liquid-action" id="welcomePlans">Ver planes</button><button type="button" class="quiet-action" id="welcomeStart">Empezar a explorar</button></div></dialog>
 </body>
 </html>
 
