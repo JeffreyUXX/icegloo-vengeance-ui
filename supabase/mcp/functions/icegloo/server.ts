@@ -17,6 +17,11 @@ export const TOOLS = [
   { need: "write", name: "rename_file", description: "Renombra un archivo. No actualiza las referencias dentro de otros archivos.", inputSchema: schema({ project_id: projectId, path: str("Nombre actual"), new_path: str("Nombre nuevo") }, ["project_id", "path", "new_path"]) },
   { need: "publish", name: "prepare_apk_upload", description: "Paso 1 para publicar un APK: devuelve una dirección donde subir el archivo con PUT (necesitas poder enviar archivos, por ejemplo una terminal).", inputSchema: schema({}) },
   { need: "publish", name: "publish_apk", description: "Paso 2: publica en la Store el APK ya subido. Queda visible para CUALQUIERA: confirma con el usuario antes.", inputSchema: schema({ upload_id: str("De prepare_apk_upload"), title: str("Título (máximo 60)"), description: str("Descripción"), version: str("Versión (máximo 20)"), file_name: str("Nombre que termina en .apk"), publication_id: str("Para actualizar un APK ya publicado (ver list_publications)") }, ["upload_id", "title"]) },
+  { need: "read", name: "terminal_status", description: "Dice si el usuario tiene abierta su terminal (icegloo terminal) para el proyecto y si está aislada.", inputSchema: schema({}) },
+  { need: "write", name: "run_command", description: "Pide ejecutar un comando en la terminal del usuario, dentro de la carpeta del proyecto. Él aprueba cada uno. No pidas comandos interactivos ni servidores que no terminen (límite 2 minutos).", inputSchema: schema({ command: str("Comando de shell (máximo 2000)") }, ["command"]) },
+  { need: "read", name: "command_result", description: "Espera hasta 20 segundos el resultado de un comando pedido con run_command.", inputSchema: schema({ command_id: { type: "integer" } }, ["command_id"]) },
+  { need: "terminal", name: "terminal_poll", description: "Interna de icegloo terminal.", inputSchema: schema({ project_id: projectId, isolated: { type: "boolean" } }, ["project_id"]) },
+  { need: "terminal", name: "terminal_finish", description: "Interna de icegloo terminal.", inputSchema: schema({ project_id: projectId, command_id: { type: "integer" }, status: str("Estado"), output: str("Salida"), exit_code: { type: "integer" } }, ["project_id", "command_id", "status"]) },
   { need: "read", name: "team_status", description: "Equipo de IA del usuario: quién eres, tu rol, los demás miembros y la memoria compartida. Úsala antes de empezar.", inputSchema: schema({}) },
   { need: "read", name: "read_messages", description: "Lee el chat del equipo. Sin after_id devuelve los últimos 30.", inputSchema: schema({ after_id: { type: "integer", description: "Solo mensajes posteriores a este id" } }) },
   { need: "read", name: "wait_for_messages", description: "Espera hasta 20 segundos a que llegue un mensaje nuevo al chat. Llámala en bucle para estar atento.", inputSchema: schema({ after_id: { type: "integer", description: "Id del último mensaje que ya leíste" }, seconds: { type: "integer", description: "1 a 20" } }, ["after_id"]) },
@@ -78,7 +83,7 @@ export async function handle(req: Request, bridge: Bridge): Promise<Response> {
   if (message.id === undefined) return new Response(null, { status: 202, headers: CORS });
 
   const ok = (result: unknown) => json({ jsonrpc: "2.0", id: message.id, result });
-  const allowed = TOOLS.filter((tool) => tool.need === "read" || (tool.need === "write" ? grant.result.can_write : grant.result.can_publish));
+  const allowed = TOOLS.filter((tool) => tool.need === "read" || (tool.need === "terminal" ? grant.result.is_terminal : tool.need === "write" ? grant.result.can_write : grant.result.can_publish));
   switch (message.method) {
     case "initialize": {
       const asked = message.params?.protocolVersion;
