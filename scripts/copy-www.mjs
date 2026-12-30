@@ -13,6 +13,7 @@ const files = [
   "app.css",
   "store.js",
   "mcp.js",
+  "conectores.js",
   "oauth.html",
   "oauth.js",
   "sandbox.js",
