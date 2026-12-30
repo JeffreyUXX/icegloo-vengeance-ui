@@ -17,6 +17,7 @@
 
   // Al publicar cambios se añade una versión arriba.
   const NEWS = [
+    ["1.0", "30 dic 2026", ["Cuentas de administración protegidas."]],
     ["0.9", "30 dic 2026", ["Secciones nuevas: Biblioteca, Grupos, Novedades y Cuenta.", "Nombre de usuario y foto de perfil.", "Cambio de correo y de clave."]],
     ["0.8", "30 dic 2026", ["Conectores rediseñado, con atajos para conectar cada IA y la terminal."]],
     ["0.7", "30 dic 2026", ["Las IA pueden pedir comandos en tu terminal; tú apruebas cada uno."]],

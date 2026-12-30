@@ -15,6 +15,7 @@ const files = [
   "mcp.js",
   "secciones.js",
   "grupos.js",
+  "admin.js",
   "conectores.js",
   "oauth.html",
   "oauth.js",

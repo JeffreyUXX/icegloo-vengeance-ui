@@ -32,6 +32,7 @@
   <script defer src="mcp.js"></script>
   <script defer src="secciones.js"></script>
   <script defer src="grupos.js"></script>
+  <script defer src="admin.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -86,10 +87,10 @@
 
           <form id="loginForm" class="auth-form" novalidate>
             <div class="field">
-              <label for="loginEmail">Correo electrónico</label>
+              <label for="loginEmail">Correo o cuenta</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="loginEmail" name="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="tu@correo.com" required maxlength="254">
               </div>
             </div>
             <div class="field">
@@ -195,6 +196,7 @@
       <button type="button" data-view="news">Novedades</button>
       <button type="button" data-view="account">Cuenta</button>
       <button type="button" data-view="settings">Ajustes</button>
+      <button type="button" data-view="admin" id="adminNav" hidden>Administración</button>
     </nav>
     <main class="content">
       <div class="title-row">
@@ -431,6 +433,17 @@
           <button class="btn btn--main" type="submit">Cambiar clave</button>
         </form>
         <p id="profileStatus" class="muted" role="status"></p>
+      </section>
+
+      <section id="adminView" class="view" hidden>
+        <div id="adminTabs" class="files" role="group" aria-label="Administración">
+          <button type="button" class="file-chip" data-tab="store">Store</button>
+          <button type="button" class="file-chip" data-tab="users">Cuentas</button>
+          <button type="button" class="file-chip" data-tab="log">Registro</button>
+        </div>
+        <form id="adminSearch" class="row" novalidate><input id="adminSearchInput" class="input" type="search" maxlength="100" placeholder="Buscar…" aria-label="Buscar en administración"><button class="btn" type="submit">Buscar</button></form>
+        <p id="adminStatus" class="muted" role="status"></p>
+        <div id="adminList" class="store-grid"></div>
       </section>
 
       <section id="settingsView" class="view" hidden>
