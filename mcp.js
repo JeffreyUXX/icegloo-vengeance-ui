@@ -40,6 +40,59 @@
   let seen = "";
   let teamSeen = "";
   let loading = false;
+  let focus = null; // proyecto en el que pueden trabajar las IA
+  let own = [];
+  let studioProject = null;
+
+  // ---- Proyecto de la IA ----
+  function renderFocus() {
+    const select = byId("aiProject");
+    select.replaceChildren(...(focus ? [] : [new Option("Elige un proyecto…", "")]), ...own.map((project) => new Option(project.name, project.id)));
+    select.value = focus ?? "";
+    const here = byId("aiHere");
+    here.hidden = !studioProject || studioProject.id === focus || !own.includes(studioProject) || document.body.dataset.view !== "studio";
+    here.textContent = here.hidden ? "" : `Que la IA trabaje en «${studioProject.name}»`;
+    byId("chatInput").disabled = byId("chatSend").disabled = !focus;
+  }
+
+  // Todo lo que se ve del equipo es del proyecto elegido: al cambiar se vacía.
+  function clearTeamView() {
+    seen = teamSeen = taskSeen = "";
+    team = [];
+    dirty.clear();
+    byId("memoryForm").reset();
+    for (const id of ["chatList", "teamList", "taskList"]) byId(id).replaceChildren();
+    byId("memoryStatus").textContent = byId("teamStatus").textContent = byId("taskStatus").textContent = "";
+    mentions(false);
+  }
+
+  function setFocus(id) {
+    if (id === focus) return;
+    focus = id;
+    generation += 1;
+    clearTeamView();
+    note(id ? "" : "Elige el proyecto en el que trabajarán tus IA.");
+    renderFocus();
+  }
+
+  async function loadFocus(current) {
+    const { data, error } = await window.iceClient.from("team_focus").select("project_id").maybeSingle();
+    if (current !== generation) return;
+    if (error) throw error;
+    const id = data?.project_id ?? null;
+    if (id !== focus) setFocus(id);
+    else { if (!id) note("Elige el proyecto en el que trabajarán tus IA."); renderFocus(); }
+  }
+
+  async function chooseProject(id) {
+    if (!id) return;
+    const table = () => window.iceClient.from("team_focus");
+    let result = await table().update({ project_id: id }).neq("project_id", id).select("project_id");
+    if (!result.error && !result.data.length) result = await table().insert({ project_id: id });
+    if (result.error) { note("No se pudo cambiar el proyecto.", "error"); renderFocus(); return; }
+    setFocus(id);
+    refresh();
+  }
 
   function bubble(message) {
     const mine = !message.author_client && message.author_name === "Tú";
@@ -51,7 +104,7 @@
 
   async function loadMessages(current) {
     const { data, error } = await window.iceClient.from("team_messages")
-      .select("id, author_client, author_name, content").order("id", { ascending: false }).limit(100);
+      .select("id, author_client, author_name, content").eq("project_id", focus).order("id", { ascending: false }).limit(100);
     if (current !== generation) return;
     if (error) throw error;
     const key = data.map((row) => row.id).join();
@@ -63,7 +116,7 @@
   }
 
   async function loadMemory(current) {
-    const { data, error } = await window.iceClient.from("team_memory").select("summary, done, pending").maybeSingle();
+    const { data, error } = await window.iceClient.from("team_memory").select("summary, done, pending").eq("project_id", focus).maybeSingle();
     if (current !== generation) return;
     if (error) throw error;
     // No pisa lo que el usuario está escribiendo.
@@ -73,22 +126,25 @@
   async function loadTeam(current) {
     const tokens = await window.iceClient.from("mcp_tokens").select("client_id, client_name").gt("expires_at", new Date().toISOString());
     const agents = await window.iceClient.from("team_agents").select("client_id, provider, model, last_error");
-    const saved = await window.iceClient.from("team_members").select("client_id, alias, role, coordinator");
+    const saved = await window.iceClient.from("team_members").select("client_id, alias, role, coordinator, project_id");
     if (current !== generation) return;
     if (tokens.error || agents.error || saved.error) throw tokens.error || agents.error || saved.error;
     const info = new Map(tokens.data.map((token) => [token.client_id, { fallback: token.client_name }]));
     for (const agent of agents.data) info.set(agent.client_id, { agent });
-    const members = [...info].map(([id, extra]) => ({
-      ...(saved.data.find((row) => row.client_id === id) ?? { client_id: id, alias: (extra.fallback || "IA").slice(0, 40), role: "", coordinator: false }),
-      agent: extra.agent
-    }));
+    // En un proyecto nuevo para la IA conserva el nombre que tenía en otro.
+    const members = [...info].map(([id, extra]) => {
+      const rows = saved.data.filter((row) => row.client_id === id);
+      const row = rows.find((item) => item.project_id === focus)
+        ?? { client_id: id, alias: rows[0]?.alias ?? (extra.fallback || "IA").slice(0, 40), role: "", coordinator: false };
+      return { client_id: id, alias: row.alias, role: row.role, coordinator: row.coordinator, agent: extra.agent };
+    });
     const key = JSON.stringify(members);
     if (key === teamSeen || byId("teamList").contains(document.activeElement) && document.activeElement.type === "text") return;
     teamSeen = key;
     team = members;
     taskSeen = "";
     byId("teamStatus").textContent = members.length ? "" : "Todavía no hay ninguna IA conectada.";
-    byId("teamList").replaceChildren(...members.map(memberCard));
+    byId("teamList").replaceChildren(...(focus ? members.map(memberCard) : []));
     const api = members.filter((member) => member.agent);
     byId("apiStatus").textContent = api.length ? "" : "No has agregado ninguna.";
     byId("apiList").replaceChildren(...api.map(apiCard));
@@ -216,7 +272,7 @@
   const STATES = { pendiente: "Pendiente", en_proceso: "En proceso", terminada: "Terminada" };
 
   async function loadTasks(current) {
-    const { data, error } = await window.iceClient.from("team_tasks").select("id, title, assignee, status").order("id", { ascending: true }).limit(100);
+    const { data, error } = await window.iceClient.from("team_tasks").select("id, title, assignee, status").eq("project_id", focus).order("id", { ascending: true }).limit(100);
     if (current !== generation) return;
     if (error) throw error;
     const key = JSON.stringify(data);
@@ -256,7 +312,8 @@
     event.preventDefault();
     const title = byId("taskTitle").value.trim();
     if (!title) return;
-    const { error } = await window.iceClient.from("team_tasks").insert({ title });
+    if (!focus) { byId("taskStatus").textContent = "Elige primero el proyecto."; return; }
+    const { error } = await window.iceClient.from("team_tasks").insert({ title, project_id: focus });
     if (error) { byId("taskStatus").textContent = "No se pudo añadir."; return; }
     byId("taskTitle").value = "";
     refresh();
@@ -265,10 +322,10 @@
   // Guarda sin tocar el rol, que lo reparte la coordinadora.
   async function writeMember(member, change) {
     const table = () => window.iceClient.from("team_members");
-    const updated = await table().update(change).eq("client_id", member.client_id).select("client_id");
+    const updated = await table().update(change).eq("client_id", member.client_id).eq("project_id", focus).select("client_id");
     if (updated.error) throw updated.error;
     if (updated.data.length) return;
-    const added = await table().insert({ client_id: member.client_id, alias: member.alias, ...change });
+    const added = await table().insert({ client_id: member.client_id, project_id: focus, alias: member.alias, ...change });
     if (added.error) throw added.error;
   }
 
@@ -280,7 +337,7 @@
   }
 
   async function choose(member) {
-    const cleared = await window.iceClient.from("team_members").update({ coordinator: false }).eq("coordinator", true);
+    const cleared = await window.iceClient.from("team_members").update({ coordinator: false }).eq("coordinator", true).eq("project_id", focus);
     if (cleared.error) { byId("teamStatus").textContent = "No se pudo guardar."; return; }
     saveMember(member, { coordinator: true });
   }
@@ -291,6 +348,10 @@
     loading = true;
     const current = generation;
     try {
+      await loadFocus(current);
+      // Si cambió el proyecto, esta carga ya no vale y se repite.
+      if (current !== generation) { again = true; return; }
+      if (!focus) { await loadTeam(current); return; }
       await loadMessages(current);
       await loadMemory(current);
       await loadTeam(current);
@@ -319,9 +380,9 @@
   async function send(event) {
     event.preventDefault();
     const content = byId("chatInput").value.trim();
-    if (!content || byId("chatSend").disabled) return;
+    if (!content || !focus || byId("chatSend").disabled) return;
     byId("chatSend").disabled = true;
-    const { error } = await window.iceClient.from("team_messages").insert({ content });
+    const { error } = await window.iceClient.from("team_messages").insert({ content, project_id: focus });
     byId("chatSend").disabled = false;
     if (error) { note("No se pudo enviar.", "error"); return; }
     byId("chatInput").value = "";
@@ -330,8 +391,8 @@
   }
 
   async function clearChat() {
-    if (!confirm("¿Borrar todos los mensajes del chat del equipo?")) return;
-    const { error } = await window.iceClient.from("team_messages").delete().gt("id", 0);
+    if (!focus || !confirm("¿Borrar todos los mensajes del chat de este proyecto?")) return;
+    const { error } = await window.iceClient.from("team_messages").delete().eq("project_id", focus);
     if (error) { note("No se pudo borrar.", "error"); return; }
     seen = "-";
     refresh();
@@ -339,12 +400,12 @@
 
   async function saveMemory(event) {
     event.preventDefault();
-    if (!dirty.size) return;
+    if (!dirty.size || !focus) return;
     const change = { updated_at: new Date().toISOString() };
     for (const key of dirty) change[key] = byId(MEMORY[key]).value;
     const table = () => window.iceClient.from("team_memory");
-    let result = await table().update(change).gt("updated_at", "1970-01-01").select("user_id");
-    if (!result.error && !result.data.length) result = await table().insert(change);
+    let result = await table().update(change).eq("project_id", focus).select("user_id");
+    if (!result.error && !result.data.length) result = await table().insert({ ...change, project_id: focus });
     byId("memoryStatus").textContent = result.error ? "No se pudo guardar." : "Memoria guardada.";
     if (!result.error) dirty.clear();
   }
@@ -473,6 +534,10 @@
   // Al cerrar sesión no debe quedar nada de la cuenta anterior en pantalla.
   function reset() {
     generation += 1;
+    focus = studioProject = null;
+    own = [];
+    byId("aiProject").replaceChildren();
+    byId("aiHere").hidden = true;
     byId("chatList").replaceChildren();
     byId("mcpList").replaceChildren();
     byId("chatForm").reset();
@@ -500,6 +565,8 @@
     byId("linkStatus").textContent = "";
   }
 
+  byId("aiProject").addEventListener("change", (event) => chooseProject(event.target.value));
+  byId("aiHere").addEventListener("click", () => chooseProject(studioProject.id));
   byId("chatForm").addEventListener("submit", send);
   byId("chatClear").addEventListener("click", clearChat);
   byId("panelButton").addEventListener("click", () => panel(byId("chatPanel").hidden));
@@ -518,11 +585,18 @@
   byId("mcpSave").addEventListener("click", save);
   byId("mcpUrl").addEventListener("input", invalidate);
 
-  window.IceMcp = { show(view) {
-    openChat(view === "chat");
-    panel(false);
-    mentions(false);
-    byId("panelButton").hidden = byId("viewSub").hidden = view !== "chat";
-    if (view === "mcp") { teamSeen = ""; refresh(); loadConnections(); loadLinks(); }
-  }, reset };
+  window.IceMcp = {
+    show(view) {
+      // El mismo chat vive junto al editor en el Studio y a pantalla completa en Chat.
+      byId(view === "studio" ? "studioDock" : "chatView").append(byId("chatDock"));
+      openChat(view === "chat" || view === "studio");
+      panel(view === "studio" && window.matchMedia("(min-width: 1100px)").matches);
+      mentions(false);
+      renderFocus();
+      if (view === "mcp") { teamSeen = ""; refresh(); loadConnections(); loadLinks(); }
+    },
+    projects(list, current) { own = list; studioProject = current; renderFocus(); },
+    refocus() { if (channel) refresh(); },
+    reset
+  };
 })();

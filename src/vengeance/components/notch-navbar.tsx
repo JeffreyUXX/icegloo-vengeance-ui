@@ -27,13 +27,11 @@ export function NotchNavbar({ className, ...props }: React.HTMLAttributes<HTMLEl
   // Navigation items configuration
   const items = {
     left: [
-      { label: "Inicio", href: "#home", icon: Home },
-      { label: "Cómo funciona", href: "#about", icon: User },
-      { label: "Herramientas", href: "#events", icon: Calendar }
+      { label: "Inicio", href: "#inicio", icon: Home },
+      { label: "Herramientas", href: "#como-funciona", icon: Zap }
     ],
     right: [
-      { label: "Por qué IceGloo", href: "#sponsors", icon: Zap },
-      { label: "Planes", href: "#pricing", icon: CreditCard }
+      { label: "Por qué IceGloo", href: "#por-que", icon: User }
     ]
   }
 

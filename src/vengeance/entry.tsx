@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { LiquidButton } from "./components/liquid-button";
 import { GooeyTextReveal } from "./components/gooey-text-reveal";
 import { AgentBentoGrid, FeatCard } from "./components/agent-bento-grid";
-import { Code2, PanelsTopLeft, MessagesSquare, Store, Plug, Layers3, Workflow, ScanEye } from "lucide-react";
+import { Code2, PanelsTopLeft, MessagesSquare, Store, Plug, Layers3, Workflow, ScanEye, BookOpen, CreditCard, Settings, PanelLeftClose, Shield, LogOut, Sun, Moon, Monitor, Search, ArrowUp, Plus } from "lucide-react";
+import { GithubLogoIcon } from "@phosphor-icons/react";
 import { VoiceTestimonials } from "./components/voice-testimonials";
 import { PricingSection, type PricingPlan } from "./components/pricing-section";
 import { PricingTiers, type PricingTier } from "./components/pricing-tiers";
@@ -45,7 +46,7 @@ document.querySelectorAll<HTMLElement>(".hero-actions .liquid-action, .landing-c
 });
 
 // Keep the application's original controls and event handlers in place.
-document.querySelectorAll<HTMLButtonElement>(".auth-form .primary-button, #runButton, #newProjectButton, #publishButton, #chatSend").forEach((original) => {
+document.querySelectorAll<HTMLButtonElement>(".auth-form .primary-button, #runButton, #newProjectButton, #publishButton").forEach((original) => {
   const element = host(original, "beforebegin", "vui-action vui-control");
   const root = createRoot(element);
   original.classList.add("vui-control-original");
@@ -127,8 +128,8 @@ if (pricing) {
   createRoot(element).render(<PricingExamples />);
 }
 
-const publicRoutes = [["Cómo funciona", "#como-funciona"], ["Herramientas", "#herramientas"], ["Por qué IceGloo", "#por-que"], ["Planes", "#planes"]];
-const workspaceRoutes = [["Store", "store"], ["Studio", "studio"], ["Chat", "chat"], ["Conectores", "mcp"], ["Ajustes", "settings"]];
+const publicRoutes = [["Inicio", "#inicio"], ["Herramientas", "#como-funciona"], ["Por qué IceGloo", "#por-que"]];
+const workspaceRoutes = [["Store", "store"], ["Studio", "studio"], ["Chat", "chat"], ["Conectores", "mcp"], ["Biblioteca", "docs"], ["Planes", "plans"], ["Ajustes", "settings"]];
 function GlobalSearch() {
   const [open, setOpen] = React.useState(false);
   const [workspace, setWorkspace] = React.useState(false);
@@ -176,3 +177,30 @@ document.body.append(searchHost);
 createRoot(searchHost).render(<div onClickCapture={(event) => {
   if ((event.target as Element).closest('a[href^="#workspace-"]')) event.preventDefault();
 }}><GlobalSearch /></div>);
+
+const uiIcons = { studio: Code2, store: Store, chat: MessagesSquare, mcp: Plug, docs: BookOpen, plans: CreditCard, settings: Settings, github: GithubLogoIcon, sidebar: PanelLeftClose, security: Shield, signout: LogOut, light: Sun, dark: Moon, auto: Monitor, search: Search, send: ArrowUp, mention: Plus };
+window.addEventListener("icegloo:icons", () => {
+  document.querySelectorAll<HTMLElement>("[data-vui-icon]:not([data-icon-mounted])").forEach((element) => {
+    const Icon = uiIcons[element.dataset.vuiIcon as keyof typeof uiIcons];
+    if (!Icon) return;
+    element.dataset.iconMounted = "true";
+    createRoot(element).render(<Icon size={18} strokeWidth={1.7} aria-hidden="true" />);
+  });
+});
+
+const planHost = document.getElementById("plansPanel");
+if (planHost) {
+  const status = document.createElement("p"); status.className = "plan-status"; status.setAttribute("role", "status");
+  const plans: PricingPlan[] = [
+    { id: "inicio", name: "Inicio", description: "Para conocer IceGloo y crear tus primeros proyectos.", price: { monthly: 0, annually: 0 }, features: [{ label: "Studio e Ice Code" }, { label: "Store" }, { label: "Vista previa" }], cta: { label: "Simular elección" } },
+    { id: "creator", name: "Creator", description: "Para creadores con proyectos frecuentes.", price: { monthly: 12, annually: 9.6 }, featured: true, badge: "Destacado", accent: "#74cfe5", features: [{ label: "Todo lo de Inicio" }, { label: "Organización de proyectos" }, { label: "Chat de proyecto" }], cta: { label: "Simular elección" } },
+    { id: "team", name: "Team", description: "Para equipos que organizan su trabajo compartido.", price: { monthly: 29, annually: 23.2 }, features: [{ label: "Todo lo de Creator" }, { label: "Proyectos de equipo" }, { label: "Herramientas de colaboración" }], cta: { label: "Simular elección" } }
+  ];
+  plans.forEach((plan) => { plan.cta.onClick = () => { status.textContent = "Vista previa de " + plan.name + ". No se ha realizado ningún cobro ni cambio."; }; });
+  const mount = document.createElement("div"); mount.className = "vui-root vui-section"; planHost.append(mount, status);
+  createRoot(mount).render(<PricingSection badge="ICEGLOO / PLANES" title="Planes para tu espacio." description="Precios de demostración. No se realizan cobros ni se cambian permisos." plans={plans} billingLabels={{ monthly: "Mensual", annually: "Anual" }} annualDiscountLabel="−20%" periodLabel="/ mes" featuresLabel="Incluye" footnote="La elección es una simulación." />);
+}
+
+const syncThemeClass = () => document.documentElement.classList.toggle("dark", document.documentElement.dataset.theme !== "light");
+new MutationObserver(syncThemeClass).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+syncThemeClass();

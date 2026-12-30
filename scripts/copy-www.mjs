@@ -9,6 +9,8 @@ const files = [
   "styles.css",
   "design.css",
   "design.js",
+  "experience.css",
+  "experience.js",
   "app.js",
   "ice-code.js",
   "config.js",

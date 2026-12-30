@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { Refused } from "../mcp-bridge/bridge.ts";
+import { focusOf, Refused } from "../mcp-bridge/bridge.ts";
 import { listModels, PROVIDERS, seal, wake } from "./agents.ts";
 
 const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -64,7 +64,8 @@ Deno.serve(async (req) => {
       try {
         const last = must(await db.from("team_messages").select("id").eq("user_id", user).order("id", { ascending: false }).limit(1))!;
         must(await db.from("team_agents").insert({ client_id: id, user_id: user, provider, model, key_cipher: await seal(secret, key), can_write: body.can_write === true, last_seen: last[0]?.id ?? 0 }));
-        must(await db.from("team_members").insert({ user_id: user, client_id: id, alias: name }));
+        const project_id = await focusOf(db, user);
+        if (project_id) must(await db.from("team_members").insert({ user_id: user, project_id, client_id: id, alias: name }));
       } catch (error) {
         await db.from("mcp_clients").delete().eq("id", id);
         throw error;

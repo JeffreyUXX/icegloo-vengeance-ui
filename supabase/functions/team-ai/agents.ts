@@ -1,5 +1,5 @@
 // IA conectadas por API: cuándo responden y cómo usan las herramientas.
-import { Refused, run } from "../mcp-bridge/bridge.ts";
+import { focusOf, Refused, run } from "../mcp-bridge/bridge.ts";
 
 // Lista cerrada: la clave del usuario solo viaja a estas direcciones.
 export const PROVIDERS: Record<string, string> = {
@@ -70,7 +70,9 @@ const TOOLS = [
   tool("list_projects", "Lista los proyectos del usuario."),
   tool("read_project", "Muestra los archivos de un proyecto.", { project_id: s }, ["project_id"]),
   tool("read_file", "Lee un archivo.", { project_id: s, path: s }, ["project_id", "path"]),
-  tool("create_project", "Crea un proyecto vacío.", { name: s }, ["name"], true),
+  tool("terminal_status", "Dice si el usuario tiene su terminal abierta para el proyecto.", {}),
+  tool("run_command", "Pide un comando en la terminal del usuario; él lo aprueba.", { command: s }, ["command"], true),
+  tool("command_result", "Espera el resultado de un comando pedido.", { command_id: { type: "integer" } }, ["command_id"]),
   tool("write_file", "Crea o reemplaza por completo un archivo. Léelo antes.", { project_id: s, path: s, content: s }, ["project_id", "path", "content"], true),
   tool("add_task", "Añade una tarea al tablero.", { title: s, member_id: s }, ["title"], true),
   tool("update_task", "Cambia estado (pendiente, en_proceso, terminada) o responsable.", { task_id: n, status: s, member_id: s }, ["task_id"], true),
@@ -98,7 +100,7 @@ function must(result: { data: any; error: any }): any {
 
 async function turn(db: any, http: Http, secret: string, agent: any, member: any) {
   const me = agent.user_id;
-  const grant = { user_id: me, can_write: agent.can_write, can_publish: false, client_id: agent.client_id, client_name: member.alias };
+  const grant = { user_id: me, can_write: agent.can_write, can_publish: false, client_id: agent.client_id, client_name: member.alias, project_id: agent.project_id };
   const status: any = await run(db, grant, "team_status", {});
   const history: any = await run(db, grant, "read_messages", {});
   const tools = TOOLS.filter((item) => agent.can_write || !item.write);
@@ -155,14 +157,29 @@ async function turn(db: any, http: Http, secret: string, agent: any, member: any
   return "Llegué al límite de pasos. Pídeme continuar.";
 }
 
+// Cada IA por API entra en el equipo del proyecto elegido, sin rol, conservando su nombre.
+async function joinProject(db: any, user_id: string, project_id: string, agents: any[]) {
+  const rows = must(await db.from("team_members").select("client_id, alias, project_id").eq("user_id", user_id));
+  for (const agent of agents) {
+    if (rows.some((row: any) => row.client_id === agent.client_id && row.project_id === project_id)) continue;
+    const alias = rows.find((row: any) => row.client_id === agent.client_id)?.alias
+      ?? must(await db.from("mcp_clients").select("name").eq("id", agent.client_id).maybeSingle())?.name ?? "IA";
+    must(await db.from("team_members").upsert({ user_id, project_id, client_id: agent.client_id, alias: String(alias).slice(0, 40) },
+      { onConflict: "user_id,project_id,client_id", ignoreDuplicates: true }));
+  }
+}
+
 /** Hace responder, una por una, a las IA por API a las que les toca. */
 export async function wake(db: any, http: Http, secret: string, user_id: string, deadline = Date.now() + 100_000) {
   let answered = 0;
   while (Date.now() < deadline) {
     const agents = must(await db.from("team_agents").select("*").eq("user_id", user_id));
     if (!agents.length) break;
-    const members = must(await db.from("team_members").select("client_id, alias, coordinator").eq("user_id", user_id));
-    const recent = must(await db.from("team_messages").select("id, author_client, author_name, content").eq("user_id", user_id).order("id", { ascending: false }).limit(30)).reverse();
+    const project_id = await focusOf(db, user_id);
+    if (!project_id) break;
+    await joinProject(db, user_id, project_id, agents);
+    const members = must(await db.from("team_members").select("client_id, alias, coordinator").eq("user_id", user_id).eq("project_id", project_id));
+    const recent = must(await db.from("team_messages").select("id, author_client, author_name, content").eq("user_id", user_id).eq("project_id", project_id).order("id", { ascending: false }).limit(30)).reverse();
     const lastUser = recent.filter(fromUser).at(-1)?.id ?? 0;
     const chain = recent.filter((m: any) => m.id > lastUser && agents.some((a: any) => a.client_id === m.author_client)).length;
     const today = new Date().toISOString().slice(0, 10);
@@ -186,13 +203,13 @@ export async function wake(db: any, http: Http, secret: string, user_id: string,
 
     let last_error: string | null = null;
     try {
-      const content = (await turn(db, http, secret, agent, member)).trim().slice(0, 4000);
-      if (content) must(await db.from("team_messages").insert({ user_id, author_client: agent.client_id, author_name: member.alias === "Tú" ? "IA" : member.alias, content }));
+      const content = (await turn(db, http, secret, { ...agent, project_id }, member)).trim().slice(0, 4000);
+      if (content) must(await db.from("team_messages").insert({ user_id, project_id, author_client: agent.client_id, author_name: member.alias === "Tú" ? "IA" : member.alias, content }));
       answered += 1;
     } catch (error) {
       console.error(error instanceof Refused ? error.message : error);
       last_error = error instanceof Refused ? error.message : "Error interno.";
-      must(await db.from("team_messages").insert({ user_id, author_client: agent.client_id, author_name: member.alias, content: "No pude responder: " + last_error }));
+      must(await db.from("team_messages").insert({ user_id, project_id, author_client: agent.client_id, author_name: member.alias, content: "No pude responder: " + last_error }));
     }
     must(await db.from("team_agents").update({ busy_until: null, last_error }).eq("client_id", agent.client_id));
   }
