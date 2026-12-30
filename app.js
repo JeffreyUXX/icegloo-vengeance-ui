@@ -218,13 +218,17 @@
     if (!form.reportValidity()) return;
     const email = byId("registerEmail").value.trim();
     const password = byId("registerPassword").value;
+    const username = byId("registerUsername").value.trim().toLowerCase();
     setBusy(form, true);
     setStatus("Creando tu cuenta…", "info");
     try {
+      const free = await supabase.rpc("username_available", { p_username: username });
+      if (free.error) throw free.error;
+      if (!free.data) { setStatus("Ese nombre de usuario ya está en uso.", "error"); return; }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: redirectToCurrentPage() }
+        options: { emailRedirectTo: redirectToCurrentPage(), data: { username } }
       });
       if (error) throw error;
       byId("registerPassword").value = "";
