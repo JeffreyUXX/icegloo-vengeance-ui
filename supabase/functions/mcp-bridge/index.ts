@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { Refused, run } from "./bridge.ts";
+import { isTerminal, Refused, run } from "./bridge.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const body = await req.text();
     if (body.length > 1_200_000) return Response.json({ error: "Petición demasiado grande." }, { status: 413 });
     const { tool, args } = JSON.parse(body);
-    if (tool === "permissions") return Response.json({ result: { can_write: grant.can_write, can_publish: grant.can_publish } });
+    if (tool === "permissions") return Response.json({ result: { can_write: grant.can_write, can_publish: grant.can_publish, is_terminal: await isTerminal(db, grant.client_id) } });
     const result = await run(db, grant, String(tool), args ?? {});
     // Un mensaje nuevo puede tocar responder a una IA conectada por API.
     if (tool === "send_message") (globalThis as any).EdgeRuntime?.waitUntil(wake(grant.user_id));

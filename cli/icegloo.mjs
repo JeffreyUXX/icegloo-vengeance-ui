@@ -4,7 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -30,7 +30,9 @@ const HELP = `IceGloo en la terminal
   icegloo mv <actual> <nuevo>  Renombra un archivo aquí y en la web
   icegloo apk <archivo.apk> <título>   Publica un APK en la Store
   icegloo chat                 Lee el chat del equipo
-  icegloo send <mensaje>       Escribe en el chat del equipo`;
+  icegloo send <mensaje>       Escribe en el chat del equipo
+  icegloo terminal             Deja que tus IA pidan comandos (apruebas cada uno)
+      --sin-aislar             Sin aislamiento: los comandos ven todo lo que ve esta terminal`;
 
 class Fail extends Error {}
 const hash = (text) => createHash("sha256").update(text).digest("hex");
@@ -134,7 +136,12 @@ async function findRoot() {
     if (path.dirname(dir) === dir) throw new Fail("Esta carpeta no es un proyecto. Usa: icegloo clone <proyecto>");
   }
 }
-const saveMeta = (dir, meta) => writeFile(path.join(dir, META), JSON.stringify(meta, null, 2) + "\n");
+// Borra lo que haya (si es un enlace, borra el enlace y no su destino) y crea el archivo nuevo.
+async function replace(file, content) {
+  await rm(file, { force: true });
+  await writeFile(file, content, { flag: "wx" });
+}
+const saveMeta = (dir, meta) => replace(path.join(dir, META), JSON.stringify(meta, null, 2) + "\n");
 
 // No sigue enlaces que apunten fuera del proyecto.
 async function inside(dir, name) {
@@ -151,7 +158,7 @@ const local = async (dir, name) => readFile(await inside(dir, name), "utf8").cat
 async function put(dir, name, content) {
   const file = await inside(dir, name);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, content);
+  await replace(file, content);
 }
 
 async function localFiles(dir, prefix = "") {
@@ -240,7 +247,7 @@ async function pull() {
       await rm((await inside(dir, name)) + ".remoto", { force: true });
       say("actualizado: " + name);
     } else {
-      await writeFile((await inside(dir, name)) + ".remoto", content);
+      await replace((await inside(dir, name)) + ".remoto", content);
       say(`CONFLICTO: ${name}. La versión de la web quedó en ${name}.remoto; junta los cambios y haz push.`);
     }
     meta.files[name] = theirs;
@@ -368,6 +375,129 @@ async function chat() {
   for (const message of await tool("read_messages")) say(`[${message.from_user ? "Tú" : message.from}] ${message.content}`);
 }
 
+// ---- Terminal para las IA ----
+const DISTRO = "debian";
+const SCRIPT = ".icegloo-comando.sh";
+const LIMIT = 120_000;
+let stopRunning = () => {};
+// Lo que se va a aprobar se ve tal cual: nada de caracteres que oculten o reordenen texto.
+const visible = (text) => String(text).replace(/[^\n\x20-\x7e\u00a1-\u024f]/g, (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
+const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
+
+// Solo lo necesario para que funcionen los programas: ninguna variable del usuario.
+const childEnv = () => Object.fromEntries(["PATH", "HOME", "PREFIX", "TMPDIR", "LANG", "LD_PRELOAD", "TERMUX_VERSION", "ANDROID_ROOT", "ANDROID_DATA"]
+  .filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]]));
+
+async function execute(root, command, isolated) {
+  const script = path.join(root, SCRIPT);
+  await replace(script, command + "\n");
+  const [program, args] = isolated
+    ? ["proot-distro", ["login", DISTRO, "--isolated", "--bind", root + ":/proyecto", "--", "/bin/sh", "-c", "cd /proyecto && exec /bin/sh " + SCRIPT]]
+    : ["sh", [SCRIPT]];
+  try {
+    return await new Promise((resolve) => {
+      let output = "", cut = false;
+      const child = spawn(program, args, { cwd: root, env: childEnv(), stdio: ["ignore", "pipe", "pipe"], detached: true });
+      const collect = (chunk) => { output += chunk; if (output.length > 18_000) { output = output.slice(-18_000); cut = true; } };
+      child.stdout.on("data", collect);
+      child.stderr.on("data", collect);
+      const stop = () => { try { process.kill(-child.pid, "SIGKILL"); } catch {} };
+      stopRunning = stop;
+      const timer = setTimeout(() => { collect("\n[Se detuvo: pasó de 2 minutos]"); stop(); }, LIMIT);
+      child.on("error", (error) => { clearTimeout(timer); resolve({ output: "No se pudo ejecutar: " + error.message, exit_code: 127 }); });
+      // Al acabar no quedan procesos sueltos en segundo plano.
+      child.on("exit", () => setTimeout(stop, 500));
+      child.on("close", (code) => { clearTimeout(timer); resolve({ output: (cut ? "[...recortado]\n" : "") + output, exit_code: code ?? 137 }); });
+    });
+  } finally {
+    await rm(script, { force: true });
+  }
+}
+
+// Comprueba en este teléfono que desde dentro no se ve la sesión.
+async function checkIsolation(root) {
+  const session = quote(SESSION);
+  const test = await execute(root, `test -d /proyecto || exit 3\ntest -e ${session} && exit 4\ntest -e /proc/${process.pid}/root${session} && exit 5\necho AISLADO`, true);
+  if (test.exit_code === 4) throw new Fail("El aislamiento NO funciona: desde dentro se ve tu sesión. No se abre la terminal.");
+  if (test.exit_code === 5) return say("AVISO: a través de /proc se puede llegar a tu sesión. El aislamiento es parcial: revisa cada comando.\n");
+  if (test.exit_code !== 0 || !test.output.includes("AISLADO")) {
+    throw new Fail(`No pude abrir el Linux aislado. Instálalo una vez:\n  pkg install proot-distro\n  proot-distro install ${DISTRO}\n(o usa --sin-aislar, sin protección)\n\n${test.output}`);
+  }
+}
+
+async function terminal(args) {
+  const isolated = !args.includes("--sin-aislar");
+  const found = await findRoot();
+  const root = await realpath(found.dir);
+  const project_id = found.meta.project_id;
+  const holds = (folder) => (folder + path.sep).startsWith(root + path.sep);
+  if (holds(path.resolve(homedir())) || holds(path.resolve(HOME))) throw new Fail("Abre la terminal en la carpeta de un proyecto, no en tu carpeta personal.");
+  if (root.includes(":")) throw new Fail("La ruta de la carpeta no puede llevar «:».");
+  if (!process.stdin.isTTY && !process.env.ICEGLOO_TERMINAL_TEST) throw new Fail("Hace falta una terminal donde puedas aprobar los comandos.");
+  process.chdir(root);
+  await token();
+  if (isolated) await checkIsolation(root);
+  else if (!await (async () => { say("SIN AISLAMIENTO: un comando aprobado puede leer y cambiar todo lo que ve esta terminal, incluida tu sesión."); return yes("¿Seguro?"); })()) return;
+
+  // Las respuestas solo cuentan mientras se está preguntando.
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+  let closed = false;
+  reader.on("close", () => { closed = true; });
+  // Ctrl+C: mata el comando en curso y cierra.
+  reader.on("SIGINT", () => { stopRunning(); rm(path.join(root, SCRIPT), { force: true }).finally(() => process.exit(130)); });
+  const approve = () => new Promise((resolve) => {
+    if (closed) return resolve(false);
+    const no = () => resolve(false);
+    reader.once("close", no);
+    reader.question("¿Ejecutar? (s/N) ", (answer) => { reader.off("close", no); resolve(/^s(i|í)?$/i.test(answer.trim())); });
+  });
+  const poll = () => tool("terminal_poll", { project_id, isolated });
+  const finish = (command_id, status, extra = {}) => tool("terminal_finish", { project_id, command_id, status, ...extra });
+
+  await poll();
+  say(`Terminal lista para «${found.meta.name}»${isolated ? " (aislada)" : ""}. Tus IA la usan si este es el «Proyecto de la IA». Ctrl+C para cerrar.`);
+  // Sigue avisando de que está abierta mientras decides o se ejecuta algo.
+  let busy = false;
+  const beat = setInterval(() => { if (busy) poll().catch(() => {}); }, 8000);
+  try {
+    while (!closed) {
+      let queue = [];
+      try { queue = await poll(); } catch (error) { say(error.message); if (/sesión/i.test(error.message)) break; }
+      for (const item of queue) {
+        busy = true;
+        console.log(`\n${clean(item.author_name)} pide ejecutar:\n` + visible(item.command).split("\n").map((line) => "  | " + line).join("\n"));
+        try {
+          if (!await approve()) {
+            await finish(item.id, "rechazado");
+            say("Rechazado.");
+          } else {
+            await finish(item.id, "ejecutando");
+            let result, before;
+            try {
+              await pull();
+              before = (await findRoot()).meta;
+              result = await execute(root, item.command, isolated);
+            } catch (error) {
+              result = { output: "La terminal no pudo ejecutarlo: " + error.message, exit_code: 1 };
+            }
+            // Un comando no puede tocar los datos que ligan la carpeta a su proyecto.
+            if (before) await saveMeta(root, before);
+            console.log(clean(result.output));
+            say(`(código ${result.exit_code})`);
+            await appendFile(path.join(HOME, "comandos.log"), JSON.stringify({ at: new Date().toISOString(), project_id, by: item.author_name, command: item.command, exit_code: result.exit_code }) + "\n", { mode: 0o600 });
+            await finish(item.id, "terminado", result);
+          }
+        } catch (error) { say("No se pudo completar: " + error.message); }
+        busy = false;
+      }
+      if (!closed) await new Promise((resolve) => setTimeout(resolve, Number(process.env.ICEGLOO_POLL) || 4000));
+    }
+  } finally {
+    clearInterval(beat);
+    reader.close();
+  }
+}
+
 async function main([command, ...args]) {
   switch (command) {
     case "login": return login(args.includes("--publicar"));
@@ -391,6 +521,7 @@ async function main([command, ...args]) {
     case "mv": return move(args[0], args[1]);
     case "apk": return apk(args);
     case "chat": return chat();
+    case "terminal": return terminal(args);
     case "send": {
       if (!args.length) throw new Fail("Falta el mensaje.");
       await tool("send_message", { content: args.join(" ") });
