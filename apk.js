@@ -43,7 +43,12 @@
         link.className = "btn btn--main";
         link.textContent = "Descargar";
         link.addEventListener("click", () => download(build.id));
-        item.append(link);
+        const share = document.createElement("button");
+        share.type = "button";
+        share.className = "btn";
+        share.textContent = "Publicar en la Store";
+        share.addEventListener("click", () => publish(build.id));
+        item.append(link, share);
       }
       return item;
     }));
@@ -57,6 +62,19 @@
       link.href = file.url;
       link.download = file.name;
       link.click();
+    } catch (error) { say(error.message, true); }
+  }
+
+  async function publish(id) {
+    try {
+      say("Preparando…");
+      const found = await api({ action: "download", id });
+      const response = await fetch(found.url);
+      if (!response.ok) throw new Error("No se pudo descargar el APK.");
+      const file = new File([await response.blob()], found.name, { type: "application/vnd.android.package-archive" });
+      byId("apkDialog").hidden = true;
+      clearTimeout(timer);
+      window.IceStore.publishDialog({ file });
     } catch (error) { say(error.message, true); }
   }
 
