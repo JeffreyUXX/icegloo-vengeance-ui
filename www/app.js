@@ -200,7 +200,10 @@
     event.preventDefault();
     const form = forms.login;
     if (!form.reportValidity()) return;
-    const email = byId("loginEmail").value.trim();
+    // Las cuentas de administración entran con su identificador: admin1 … admin8.
+    let email = byId("loginEmail").value.trim();
+    if (/^admin[1-8]$/i.test(email)) email = email.toLowerCase() + "@admin.icegloo.invalid";
+    else if (!/^[^@\s]+@[^@\s]+$/.test(email)) { setStatus("Escribe un correo válido.", "error"); return; }
     const password = byId("loginPassword").value;
     setBusy(form, true);
     setStatus("Comprobando tu acceso…", "info");
@@ -222,13 +225,17 @@
     if (!form.reportValidity()) return;
     const email = byId("registerEmail").value.trim();
     const password = byId("registerPassword").value;
+    const username = byId("registerUsername").value.trim().toLowerCase();
     setBusy(form, true);
     setStatus("Creando tu cuenta…", "info");
     try {
+      const free = await supabase.rpc("username_available", { p_username: username });
+      if (free.error) throw free.error;
+      if (!free.data) { setStatus("Ese nombre de usuario ya está en uso.", "error"); return; }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: redirectToCurrentPage() }
+        options: { emailRedirectTo: redirectToCurrentPage(), data: { username } }
       });
       if (error) throw error;
       byId("registerPassword").value = "";

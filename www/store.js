@@ -283,5 +283,5 @@
   window.addEventListener("hashchange", openFromHash);
   window.addEventListener("popstate", hideViewer);
 
-  window.IceStore = { load, publishDialog, openFromHash, runPreview };
+  window.IceStore = { load, publishDialog, openFromHash, runPreview, open: use };
 })();

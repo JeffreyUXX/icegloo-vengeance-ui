@@ -95,3 +95,26 @@ body.workspace-active{--purple:#38bdf8!important;--purple-bright:#38bdf8!importa
 #app .bubble--user{background:#0b3a52;border-color:#38bdf855;color:#f3f6fc}
 #app .bubble-author{color:#38bdf8;font-weight:700}
 #chatDock .box{border-radius:10px;background:var(--panel)}
+/* Pantallas nuevas: Novedades, Cuenta, Administración, Grupos, Biblioteca */
+#app:has(:is(#newsView,#accountView,#adminView,#groupsView):not([hidden])) #viewTitle{display:none}
+.page-head{grid-column:1/-1}.page-head h2{margin:0!important;font-size:1.6rem}.page-head p{margin:6px 0 14px}
+#app :is(#newsView,#accountView,#groupsView) .box{max-width:none;border-radius:10px;background:var(--panel)}
+#newsView:not([hidden]),#accountView:not([hidden]){display:grid;gap:0 16px;align-content:start;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){
+#newsView:not([hidden]){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+#newsList{grid-column:1;grid-row:2}#newsView #termBox{grid-column:2;grid-row:2}
+#accountView:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#accountView .account-head,#profileStatus{grid-column:1/-1}
+#groupHome:not([hidden]){display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+#groupDetail:not([hidden]){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 16px;align-items:start}
+#groupDetail>.row,#groupAbout,#groupLeave{grid-column:1/-1}
+#groupDetail>.box:nth-of-type(3){grid-column:2;grid-row:3/span 2}}
+#newsList>.box:first-child{border-color:#38bdf8;box-shadow:0 0 24px #38bdf830}
+#adminTabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;background:none}
+#adminTabs .file-chip{width:auto;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 14px}
+#adminTabs .file-chip.is-active{color:#38bdf8;border-bottom-color:#38bdf8;background:#38bdf814}
+#adminList{display:block;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#adminList:empty{display:none}
+#adminList .store-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px}
+#adminList .store-card:hover{transform:none;box-shadow:none}#adminList .row{flex-wrap:wrap}
+@media(max-width:720px){#adminList .store-card{grid-template-columns:1fr}}

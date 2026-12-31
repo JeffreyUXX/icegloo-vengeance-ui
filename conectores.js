@@ -104,11 +104,11 @@
     byId("termSteps").replaceChildren(...steps([
       ["Instala Node en Termux (si ya lo tienes, sáltalo):", "pkg install nodejs-lts"],
       ["Instala IceGloo:", "curl -fsSL https://raw.githubusercontent.com/luisjadiel446-pk/icegGoo/main/cli/instalar.sh | sh"],
-      ["Prepara el modo aislado:", "pkg install proot-distro && proot-distro install debian"],
       ["Inicia sesión:", "icegloo login"],
       [name ? "Descarga tu proyecto:" : "Elige arriba del chat el «Proyecto de la IA» y descárgalo:", "icegloo clone " + (name ? quote(name) : "NOMBRE")],
       [folder ? "Entra en la carpeta que se creó:" : "Entra en la carpeta que se creó (mira su nombre con ls):", "cd " + (folder ? quote(folder) : "CARPETA")],
       ["Déjala abierta. Escribe s para aprobar cada comando:", "icegloo terminal"],
+      ["Opcional, para que las IA solo vean el proyecto:", "pkg install proot-distro && proot-distro install debian && icegloo terminal --aislar"],
     ]));
   }
 

@@ -32,7 +32,8 @@ const HELP = `IceGloo en la terminal
   icegloo chat                 Lee el chat del equipo
   icegloo send <mensaje>       Escribe en el chat del equipo
   icegloo terminal             Deja que tus IA pidan comandos (apruebas cada uno)
-      --sin-aislar             Sin aislamiento: los comandos ven todo lo que ve esta terminal`;
+      --aislar                 Opcional: los comandos solo ven la carpeta del proyecto
+                               (sin esto, un comando aprobado puede hacer lo mismo que tú)`;
 
 class Fail extends Error {}
 const hash = (text) => createHash("sha256").update(text).digest("hex");
@@ -378,55 +379,94 @@ async function chat() {
 // ---- Terminal para las IA ----
 const DISTRO = "debian";
 const SCRIPT = ".icegloo-comando.sh";
-const LIMIT = 120_000;
+// Lo que sigue vivo pasado este tiempo se queda encendido y la terminal atiende lo siguiente.
+const WAIT = Number(process.env.ICEGLOO_WAIT) || 30_000;
+const running = new Map(); // número -> proceso que se quedó encendido (o ya terminó)
+let jobs = 0;
 let stopRunning = () => {};
 // Lo que se va a aprobar se ve tal cual: nada de caracteres que oculten o reordenen texto.
 const visible = (text) => String(text).replace(/[^\n\x20-\x7e\u00a1-\u024f]/g, (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
 const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
 
-// Solo lo necesario para que funcionen los programas: ninguna variable del usuario.
-const childEnv = () => Object.fromEntries(["PATH", "HOME", "PREFIX", "TMPDIR", "LANG", "LD_PRELOAD", "TERMUX_VERSION", "ANDROID_ROOT", "ANDROID_DATA"]
+// Aislado: solo lo necesario para que funcionen los programas. Si no, tus mismas variables, como cuando escribes tú.
+const childEnv = (isolated) => !isolated ? process.env : Object.fromEntries(["PATH", "HOME", "PREFIX", "TMPDIR", "LANG", "LD_PRELOAD", "TERMUX_VERSION", "ANDROID_ROOT", "ANDROID_DATA"]
   .filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]]));
 
-async function execute(root, command, isolated) {
+const kill = (pid) => { try { process.kill(-pid, "SIGKILL"); } catch {} };
+const alive = (pid) => { try { process.kill(-pid, 0); return true; } catch { return false; } };
+const stopAll = () => { stopRunning(); for (const job of running.values()) if (alive(job.pid)) kill(job.pid); };
+
+async function execute(root, command, isolated, keep = true) {
   const script = path.join(root, SCRIPT);
   await replace(script, command + "\n");
+  const inner = "cd /proyecto && exec /bin/sh " + SCRIPT;
   const [program, args] = isolated
-    ? ["proot-distro", ["login", DISTRO, "--isolated", "--bind", root + ":/proyecto", "--", "/bin/sh", "-c", "cd /proyecto && exec /bin/sh " + SCRIPT]]
-    : ["sh", [SCRIPT]];
+    ? ["proot-distro", ["login", DISTRO, "--isolated", "--bind", root + ":/proyecto", "--", "/bin/sh", "-c", inner]]
+    : ["sh", ["-c", "if command -v bash >/dev/null; then exec bash " + SCRIPT + "; else exec sh " + SCRIPT + "; fi"]];
   try {
     return await new Promise((resolve) => {
-      let output = "", cut = false;
-      const child = spawn(program, args, { cwd: root, env: childEnv(), stdio: ["ignore", "pipe", "pipe"], detached: true });
+      let output = "", cut = false, timer, done = false;
+      const child = spawn(program, args, { cwd: root, env: childEnv(isolated), stdio: ["ignore", "pipe", "pipe"], detached: true });
+      const job = { pid: child.pid, command, code: null, output: () => (cut ? "[...recortado]\n" : "") + output };
       const collect = (chunk) => { output += chunk; if (output.length > 18_000) { output = output.slice(-18_000); cut = true; } };
+      const finish = (exit_code, note) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        let text = job.output();
+        if (note) {
+          const number = ++jobs;
+          running.set(number, job);
+          text += `\n[Sigue encendido como proceso ${number}. Ver su salida: icegloo:ver ${number} · Apagarlo: icegloo:parar ${number}]`;
+        }
+        resolve({ output: text, exit_code });
+      };
       child.stdout.on("data", collect);
       child.stderr.on("data", collect);
-      const stop = () => { try { process.kill(-child.pid, "SIGKILL"); } catch {} };
-      stopRunning = stop;
-      const timer = setTimeout(() => { collect("\n[Se detuvo: pasó de 2 minutos]"); stop(); }, LIMIT);
-      child.on("error", (error) => { clearTimeout(timer); resolve({ output: "No se pudo ejecutar: " + error.message, exit_code: 127 }); });
-      // Al acabar no quedan procesos sueltos en segundo plano.
-      child.on("exit", () => setTimeout(stop, 500));
-      child.on("close", (code) => { clearTimeout(timer); resolve({ output: (cut ? "[...recortado]\n" : "") + output, exit_code: code ?? 137 }); });
+      stopRunning = () => { if (!done) kill(child.pid); };
+      if (keep) timer = setTimeout(() => finish(0, true), WAIT);
+      child.on("error", (error) => { collect("No se pudo ejecutar: " + error.message); finish(127); });
+      child.on("exit", (code) => {
+        job.code = code ?? 137;
+        // Algo lanzado con & puede seguir usando la salida: se da por terminado el comando y eso se queda encendido.
+        setTimeout(() => finish(job.code, keep && alive(child.pid)), 500);
+      });
+      child.on("close", (code) => finish(code ?? 137, keep && alive(child.pid)));
     });
   } finally {
     await rm(script, { force: true });
   }
 }
 
+// Órdenes para la propia terminal: ver y apagar lo que se quedó encendido.
+function control(command) {
+  const [, action, number] = /^\s*icegloo:(procesos|ver|parar)(?:\s+(\d+))?\s*$/.exec(command) || [];
+  if (!action) return { output: "Orden no válida. Usa icegloo:procesos, icegloo:ver N o icegloo:parar N.", exit_code: 2 };
+  const state = (job) => alive(job.pid) ? "encendido" : `terminado (código ${job.code ?? "?"})`;
+  if (action === "procesos") {
+    const list = [...running].map(([n, job]) => `${n}. ${state(job)}: ${job.command.split("\n")[0].slice(0, 120)}`);
+    return { output: list.join("\n") || "No hay procesos.", exit_code: 0 };
+  }
+  const job = running.get(Number(number));
+  if (!job) return { output: "No existe ese proceso. Mira icegloo:procesos.", exit_code: 1 };
+  if (action === "ver") return { output: `[${state(job)}]\n${job.output()}`, exit_code: 0 };
+  kill(job.pid);
+  return { output: "Apagado el proceso " + number + ".", exit_code: 0 };
+}
+
 // Comprueba en este teléfono que desde dentro no se ve la sesión.
 async function checkIsolation(root) {
   const session = quote(SESSION);
-  const test = await execute(root, `test -d /proyecto || exit 3\ntest -e ${session} && exit 4\ntest -e /proc/${process.pid}/root${session} && exit 5\necho AISLADO`, true);
+  const test = await execute(root, `test -d /proyecto || exit 3\ntest -e ${session} && exit 4\ntest -e /proc/${process.pid}/root${session} && exit 5\necho AISLADO`, true, false);
   if (test.exit_code === 4) throw new Fail("El aislamiento NO funciona: desde dentro se ve tu sesión. No se abre la terminal.");
   if (test.exit_code === 5) return say("AVISO: a través de /proc se puede llegar a tu sesión. El aislamiento es parcial: revisa cada comando.\n");
   if (test.exit_code !== 0 || !test.output.includes("AISLADO")) {
-    throw new Fail(`No pude abrir el Linux aislado. Instálalo una vez:\n  pkg install proot-distro\n  proot-distro install ${DISTRO}\n(o usa --sin-aislar, sin protección)\n\n${test.output}`);
+    throw new Fail(`No pude abrir el Linux aislado. Instálalo una vez:\n  pkg install proot-distro\n  proot-distro install ${DISTRO}\n(o quita --aislar)\n\n${test.output}`);
   }
 }
 
 async function terminal(args) {
-  const isolated = !args.includes("--sin-aislar");
+  const isolated = args.includes("--aislar");
   const found = await findRoot();
   const root = await realpath(found.dir);
   const project_id = found.meta.project_id;
@@ -437,14 +477,16 @@ async function terminal(args) {
   process.chdir(root);
   await token();
   if (isolated) await checkIsolation(root);
-  else if (!await (async () => { say("SIN AISLAMIENTO: un comando aprobado puede leer y cambiar todo lo que ve esta terminal, incluida tu sesión."); return yes("¿Seguro?"); })()) return;
+  else say("Ojo: cada comando que apruebes puede hacer lo mismo que tú en esta terminal (archivos, claves, tu sesión). Léelo antes de escribir s. Para encerrarlo en el proyecto: icegloo terminal --aislar\n");
 
   // Las respuestas solo cuentan mientras se está preguntando.
   const reader = createInterface({ input: process.stdin, output: process.stdout });
   let closed = false;
   reader.on("close", () => { closed = true; });
-  // Ctrl+C: mata el comando en curso y cierra.
-  reader.on("SIGINT", () => { stopRunning(); rm(path.join(root, SCRIPT), { force: true }).finally(() => process.exit(130)); });
+  // Ctrl+C o cerrar la sesión: apaga todo lo que abrieron las IA y sale.
+  const quit = () => { stopAll(); rm(path.join(root, SCRIPT), { force: true }).finally(() => process.exit(130)); };
+  reader.on("SIGINT", quit);
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, quit);
   const approve = () => new Promise((resolve) => {
     if (closed) return resolve(false);
     const no = () => resolve(false);
@@ -474,9 +516,14 @@ async function terminal(args) {
             await finish(item.id, "ejecutando");
             let result, before;
             try {
-              await pull();
-              before = (await findRoot()).meta;
-              result = await execute(root, item.command, isolated);
+              if (/^\s*icegloo:/.test(item.command)) result = control(item.command);
+              else {
+                // Algo que sigue encendido podría haber cambiado a qué proyecto apunta la carpeta.
+                if ((await findRoot()).meta.project_id !== project_id) throw new Fail("La carpeta ya no apunta a este proyecto. Vuelve a descargarlo con icegloo clone.");
+                await pull();
+                before = (await findRoot()).meta;
+                result = await execute(root, item.command, isolated);
+              }
             } catch (error) {
               result = { output: "La terminal no pudo ejecutarlo: " + error.message, exit_code: 1 };
             }
@@ -495,6 +542,7 @@ async function terminal(args) {
   } finally {
     clearInterval(beat);
     reader.close();
+    stopAll();
   }
 }
 

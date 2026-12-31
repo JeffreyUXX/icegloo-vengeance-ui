@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { inicio: "Inicio", store: "Store", studio: "Studio", chat: "Chat", mcp: "Conectores", settings: "Ajustes" };
+  const VIEWS = { inicio: "Inicio", store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes", admin: "Administración" };
   const open = []; // pestañas abiertas del proyecto actual
   const folded = new Set();
   const prefs = {
@@ -69,6 +69,10 @@ mostrar();
     if (view === "store") window.IceStore?.load();
     window.IceMcp?.show(view);
     if (view === "inicio" && state.user) window.IceInicio?.render({ user: state.user, client: state.client, projects: state.projects, open: openProject });
+    window.IceSections?.show(view);
+    window.IceGroups?.show(view);
+    window.IceAdmin?.show(view);
+    if (view === "studio") refreshProjects();
     if (view === "studio") requestAnimationFrame(() => { state.editor?.refresh(); if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() }); });
   }
 
@@ -165,9 +169,10 @@ mostrar();
       node.append(...list.map((project) => new Option(project.name, project.id)));
       return node;
     };
-    const solo = state.projects.filter((project) => !project.is_team);
+    const solo = state.projects.filter((project) => !project.is_team && project.owner_id === state.user.id);
+    const shared = state.projects.filter((project) => !project.is_team && project.owner_id !== state.user.id);
     const team = state.projects.filter((project) => project.is_team);
-    byId("projectSelect").replaceChildren(group("Míos", solo), ...(team.length ? [group("Team", team)] : []));
+    byId("projectSelect").replaceChildren(group("Míos", solo), ...(team.length ? [group("Team", team)] : []), ...(shared.length ? [group("De mis grupos", shared)] : []));
     byId("projectSelect").value = state.project.id;
     byId("projectName").value = state.project.name;
     window.IceMcp?.projects(state.projects.filter((project) => project.owner_id === state.user.id), state.project);
@@ -295,6 +300,34 @@ mostrar();
     if (error) { status("No se pudo crear el proyecto", "error"); return; }
     state.projects.unshift(data);
     await openProject(data);
+  }
+
+  // Trae los proyectos que aparecieron o dejaron de estar disponibles (grupos, equipos).
+  async function refreshProjects() {
+    const { client, user } = state;
+    if (!client || !state.project) return;
+    const { data, error } = await client.from("ice_code_projects").select("id");
+    if (error || state.user !== user) return;
+    const ids = new Set(data.map((row) => row.id));
+    const known = new Set(state.projects.map((project) => project.id));
+    const added = [...ids].filter((id) => !known.has(id));
+    if (!added.length && known.size === ids.size) return;
+    let extra = [];
+    if (added.length) {
+      const result = await client.from("ice_code_projects").select(FIELDS).in("id", added);
+      if (result.error || state.user !== user) return;
+      extra = result.data;
+    }
+    state.projects = [...state.projects.filter((project) => ids.has(project.id)), ...extra];
+    if (ids.has(state.project.id)) renderProjects();
+    else if (state.projects.length) { state.project = null; state.dirty = false; await openProject(state.projects[0]); }
+  }
+
+  async function openById(id) {
+    show("studio");
+    await refreshProjects();
+    const project = state.projects.find((item) => item.id === id);
+    if (project) await openProject(project);
   }
 
   // Cuántas personas comparten el proyecto Team.
@@ -529,8 +562,8 @@ mostrar();
     document.body.classList.add("workspace-active");
     byId("app").hidden = false;
     byId("settingsEmail").textContent = user.email || "Tu cuenta";
-    byId("userName").textContent = (user.email || "Tu cuenta").split("@")[0];
-    byId("userAvatar").textContent = (user.email || "?")[0].toUpperCase();
+    window.IceSections?.mount(client, user);
+    window.IceAdmin?.mount(client, user);
     startEditor();
     applySettings();
     show(prefs.get("view", "inicio"));
@@ -552,6 +585,9 @@ mostrar();
     clearTimeout(state.timer);
     clearInterval(state.poll);
     window.IceMcp?.reset();
+    window.IceSections?.reset();
+    window.IceGroups?.reset();
+    window.IceAdmin?.reset();
     Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, base: null, dirty: false });
     byId("teamDialog").hidden = true;
     byId("historyBox").hidden = true;
@@ -610,7 +646,7 @@ mostrar();
   byId("topRun").addEventListener("click", () => { if (state.project) preview(); });
   byId("menuButton").addEventListener("click", () => menu(!document.body.classList.contains("nav-open")));
   byId("explorerToggle").addEventListener("click", () => explorer(!byId("explorer").classList.contains("is-open")));
-  byId("userButton").addEventListener("click", () => show("settings"));
+  byId("userButton").addEventListener("click", () => show("account"));
   byId("themeButton").addEventListener("click", () => { prefs.set("theme", prefs.get("theme", "dark") === "dark" ? "light" : "dark"); applySettings(); });
   byId("topSearch").addEventListener("input", () => { if (document.body.dataset.view === "studio" && state.project) renderFiles(); });
   // Enter: fuera del Studio, busca en la Store.
@@ -639,5 +675,5 @@ mostrar();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
   applySettings();
 
-  window.IceCode = { mount, unmount, flushSave: save, show, get client() { return state.client; }, get user() { return state.user; } };
+  window.IceCode = { mount, unmount, flushSave: save, show, openById, get client() { return state.client; }, get user() { return state.user; } };
 })();

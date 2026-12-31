@@ -31,6 +31,9 @@
   <script defer src="store.js"></script>
   <script defer src="conectores.js"></script>
   <script defer src="mcp.js"></script>
+  <script defer src="secciones.js"></script>
+  <script defer src="grupos.js"></script>
+  <script defer src="admin.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
   <link rel="stylesheet" href="vendor/landing.css">
@@ -72,10 +75,10 @@
 
           <form id="loginForm" class="auth-form" novalidate>
             <div class="field">
-              <label for="loginEmail">Correo electrónico</label>
+              <label for="loginEmail">Correo o cuenta</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254">
+                <input id="loginEmail" name="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="nombre@empresa.com o usuario" required maxlength="254">
               </div>
             </div>
             <div class="field">
@@ -90,6 +93,14 @@
           </form>
 
           <form id="registerForm" class="auth-form" hidden novalidate>
+            <div class="field">
+              <label for="registerUsername">Nombre de usuario</label>
+              <div class="input-wrap">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M5 19.5c1.4-3.4 4-5 7-5s5.600 1.600 7 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="tu_nombre" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}">
+              </div>
+              <small class="field-hint">De 3 a 20 letras, números, punto o guion bajo.</small>
+            </div>
             <div class="field">
               <label for="registerEmail">Correo electrónico</label>
               <div class="input-wrap">
@@ -168,12 +179,16 @@
       <button type="button" data-view="inicio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Inicio</button>
       <button type="button" data-view="store"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v11H4zM3 9l2-5h14l2 5"/></svg>Store</button>
       <button type="button" data-view="studio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Studio</button>
+      <button type="button" data-view="groups"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M3 19c0-6 10-6 10 0M15 14c4 0 6 2 6 5"/></svg>Grupos</button>
       <button type="button" data-view="chat"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat IA</button>
       <button type="button" data-view="mcp"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></svg>Conectores</button>
       <button type="button" id="collabButton"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
-      <button type="button" disabled><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 14"/></svg>Biblioteca · pronto</button>
+      <button type="button" data-view="library"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 14"/></svg>Biblioteca</button>
       <button type="button" disabled><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 100 12 6 6 0 000-12zM9 14l-2 7 5-3 5 3-2-7"/></svg>Planes · pronto</button>
+      <button type="button" data-view="news"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l8 5V5l-8 5zM19 9v6"/></svg>Novedades</button>
+      <button type="button" data-view="account"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0"/></svg>Cuenta</button>
       <button type="button" data-view="settings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>Ajustes</button>
+      <button type="button" data-view="admin" id="adminNav" hidden><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>Administración</button>
       <button type="button" id="navUser"><span class="avatar" id="navAvatar"></span><span><b id="navName"></b><small id="navMail"></small></span></button>
     </nav>
     <nav class="bottombar" aria-label="Barra inferior"><button type="button" data-view="inicio"><b>⌂</b>Inicio</button><button type="button" data-view="store"><b>▦</b>Store</button><button type="button" data-view="studio"><b>‹/›</b>Studio</button><button type="button" data-view="chat"><b>◌</b>Chat IA</button><button type="button" id="moreButton"><b>☰</b>Más</button></nav>
@@ -345,6 +360,88 @@
           <p id="mcpListStatus" class="muted" role="status"></p>
           <div id="mcpList" class="saved-list"></div>
         </div>
+      </section>
+
+      <section id="libraryView" class="view" hidden>
+        <p id="libraryStatus" class="muted" role="status"></p>
+        <h2>Proyectos</h2>
+        <div id="libraryProjects" class="store-grid"></div>
+        <h2>Publicado en la Store</h2>
+        <div id="libraryItems" class="store-grid"></div>
+      </section>
+
+      <section id="groupsView" class="view" hidden>
+        <p id="groupStatus" class="muted" role="status"></p>
+        <div id="groupHome">
+          <form id="groupForm" class="box" novalidate>
+            <h2>Crear un grupo</h2>
+            <label>Nombre<input id="groupName" class="input" type="text" maxlength="60" autocomplete="off"></label>
+            <label>Descripción<input id="groupDescription" class="input" type="text" maxlength="500" autocomplete="off"></label>
+            <button class="btn btn--main" type="submit">Crear grupo</button>
+          </form>
+          <div id="groupList" class="store-grid"></div>
+        </div>
+        <div id="groupDetail" hidden>
+          <div class="row"><button id="groupBack" class="btn" type="button">← Mis grupos</button><h2 id="groupTitle"></h2></div>
+          <p id="groupAbout" class="muted"></p>
+          <div class="box">
+            <h3>Proyectos del grupo</h3>
+            <ul id="groupProjects" class="plain-list"></ul>
+            <div class="row"><select id="groupProjectPick" class="input" aria-label="Proyecto para añadir"></select><button id="groupProjectAdd" class="btn" type="button">Añadir al grupo</button></div>
+            <p class="muted">Todos los miembros podrán ver y editar lo que añadas.</p>
+          </div>
+          <div class="box">
+            <h3>Miembros</h3>
+            <ul id="groupMembers" class="plain-list"></ul>
+            <form id="groupInvite" class="row" novalidate><input id="groupInviteName" class="input" type="text" maxlength="20" placeholder="Nombre de usuario" autocomplete="off" aria-label="Nombre de usuario"><button class="btn" type="submit">Invitar</button></form>
+          </div>
+          <div class="box">
+            <h3>Chat del grupo</h3>
+            <div id="groupMessages"></div>
+            <form id="groupSend" class="row" novalidate><input id="groupMessage" class="input" type="text" maxlength="2000" placeholder="Escribe al grupo…" autocomplete="off" aria-label="Mensaje al grupo"><button class="btn btn--main" type="submit">Enviar</button></form>
+          </div>
+          <button id="groupLeave" class="btn btn--danger" type="button"></button>
+        </div>
+      </section>
+
+      <section id="newsView" class="view" hidden><div id="newsList"></div></section>
+
+      <section id="accountView" class="view" hidden>
+        <div class="box account-head">
+          <span id="accountAvatar" class="avatar avatar--big"></span>
+          <div><h2 id="accountName"></h2><p id="accountDetails" class="muted"></p></div>
+          <div class="row"><label class="btn">Cambiar foto<input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button id="avatarRemove" class="btn" type="button">Quitar foto</button></div>
+        </div>
+        <form id="usernameForm" class="box" novalidate>
+          <h3>Nombre de usuario</h3>
+          <input id="usernameInput" class="input" type="text" maxlength="20" autocomplete="username" aria-label="Nombre de usuario">
+          <p class="muted">De 3 a 20 letras, números, punto o guion bajo.</p>
+          <button class="btn btn--main" type="submit">Guardar nombre</button>
+        </form>
+        <form id="emailForm" class="box" novalidate>
+          <h3>Cambiar correo</h3>
+          <input id="emailInput" class="input" type="email" maxlength="254" autocomplete="email" placeholder="Correo nuevo" aria-label="Correo nuevo">
+          <p class="muted">Te enviaremos enlaces de confirmación. El cambio se aplica al confirmarlos.</p>
+          <button class="btn btn--main" type="submit">Cambiar correo</button>
+        </form>
+        <form id="passwordForm" class="box" novalidate>
+          <h3>Cambiar clave</h3>
+          <input id="currentPassword" class="input" type="password" autocomplete="current-password" placeholder="Clave actual" aria-label="Clave actual">
+          <input id="nextPassword" class="input" type="password" autocomplete="new-password" placeholder="Clave nueva (mínimo 12)" aria-label="Clave nueva">
+          <button class="btn btn--main" type="submit">Cambiar clave</button>
+        </form>
+        <p id="profileStatus" class="muted" role="status"></p>
+      </section>
+
+      <section id="adminView" class="view" hidden>
+        <div id="adminTabs" class="files" role="group" aria-label="Administración">
+          <button type="button" class="file-chip" data-tab="store">Store</button>
+          <button type="button" class="file-chip" data-tab="users">Cuentas</button>
+          <button type="button" class="file-chip" data-tab="log">Registro</button>
+        </div>
+        <form id="adminSearch" class="row" novalidate><input id="adminSearchInput" class="input" type="search" maxlength="100" placeholder="Buscar…" aria-label="Buscar en administración"><button class="btn" type="submit">Buscar</button></form>
+        <p id="adminStatus" class="muted" role="status"></p>
+        <div id="adminList" class="store-grid"></div>
       </section>
 
       <section id="settingsView" class="view" hidden>

@@ -203,3 +203,24 @@ body[data-view="studio"] .title-row, body[data-view="chat"] .title-row { display
 .key-link { color: #b97cf0; font-size: .85rem; }
 .saved-list { display: grid; gap: 10px; }
 .saved-list .store-card { padding: 12px; background: var(--field); }
+
+/* Biblioteca, Grupos, Novedades y Cuenta */
+#libraryView h2, #groupDetail h2 { margin: 6px 0 10px; font-size: 1.1rem; }
+#libraryView .store-grid { margin-bottom: 18px; }
+#groupsView .box, #accountView .box, #newsView .box { max-width: 720px; margin-bottom: 14px; }
+#groupsView h2, #groupsView h3, #accountView h2, #accountView h3, #newsView h2 { margin: 0 0 8px; }
+#groupForm, #accountView form, #groupForm label { display: flex; flex-direction: column; gap: 8px; }
+#accountView form .btn { align-self: flex-start; justify-content: center; }
+.plain-list { margin: 0 0 10px; padding: 0; list-style: none; }
+.plain-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.plain-list li > span:not(.avatar) { flex: 1; min-width: 0; }
+.plain-list .btn { min-height: 34px; padding: 4px 10px; }
+#groupMessages { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; margin-bottom: 10px; }
+.avatar { overflow: hidden; flex: 0 0 auto; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar--big { width: 72px; height: 72px; font-size: 1.8rem; }
+.account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; overflow-wrap: anywhere; }
+.account-head .row { margin: 0; }
+.account-head p { margin: 0; white-space: pre-line; }
+#newsView ul { margin: 0; padding-left: 20px; }
+#newsView li { margin-bottom: 4px; }
