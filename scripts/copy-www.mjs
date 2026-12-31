@@ -16,6 +16,7 @@ const files = [
   "secciones.js",
   "grupos.js",
   "admin.js",
+  "apk.js",
   "conectores.js",
   "oauth.html",
   "oauth.js",
