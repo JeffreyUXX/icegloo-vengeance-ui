@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { Refused, run } from "./apk.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const env = { fetch, githubToken: Deno.env.get("APK_GITHUB_TOKEN") ?? "", repo: "luisjadiel446-pk/icegloo-apk" };
+const env = { fetch, githubToken: Deno.env.get("APK_GITHUB_TOKEN") ?? "", repo: "luisjadiel446-pk/icegGloo-apk" };
 const ORIGINS = ["https://luisjadiel446-pk.github.io", "https://localhost"];
 
 Deno.serve(async (req) => {

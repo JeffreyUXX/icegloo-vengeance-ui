@@ -1,6 +1,6 @@
 # Compilador de APK de IceGloo
 
-Copia de este contenido en el repositorio privado `icegloo-apk`. Lo lanza la función `apk-build` de Supabase.
+Copia de este contenido en el repositorio privado `icegGloo-apk`. Lo lanza la función `apk-build` de Supabase.
 
 Secretos del repositorio (Settings → Secrets and variables → Actions):
 - `APK_KEYSTORE_BASE64`: la clave de firma en base64.
