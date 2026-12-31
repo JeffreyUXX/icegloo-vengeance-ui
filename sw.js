@@ -1,4 +1,4 @@
-const CACHE_NAME = "icegloo-shell-v15";
+const CACHE_NAME = "icegloo-shell-v16";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const SHELL_FILES = [
   "./secciones.js",
   "./grupos.js",
   "./admin.js",
+  "./apk.js",
   "./conectores.js",
   "./oauth.html",
   "./oauth.js",

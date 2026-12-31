@@ -33,6 +33,7 @@
   <script defer src="secciones.js"></script>
   <script defer src="grupos.js"></script>
   <script defer src="admin.js"></script>
+  <script defer src="apk.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -223,6 +224,7 @@
           <h2>IceGloo Studio</h2>
           <button id="teamPill" class="team-pill" type="button" hidden></button>
           <button id="publishButton" class="btn btn--main" type="button">⇪ Publicar</button>
+          <button id="apkButton" class="btn" type="button">📱 APK</button>
           <button id="teamButton" class="btn desk" type="button">👤+ Invitar</button>
           <select id="projectSelect" class="input" aria-label="Proyecto"></select>
           <details id="projectMenu" class="menu">
@@ -480,6 +482,19 @@
       <button id="publishSubmit" class="btn btn--main" type="submit">Publicar</button>
       <button id="unpublishButton" class="btn btn--danger" type="button" hidden>Despublicar</button>
       <button id="cancelPublishButton" class="btn" type="button">Cancelar</button>
+    </form>
+  </div>
+
+  <div id="apkDialog" class="overlay" hidden>
+    <form id="apkForm" class="box" novalidate>
+      <h2>Crear APK</h2>
+      <label>Nombre de la app<input id="apkName" class="input" type="text" maxlength="30"></label>
+      <label>Icono (PNG cuadrado, máximo 500 KB)<input id="apkIcon" class="input" type="file" accept="image/png"></label>
+      <p class="muted">Puedes crear 2 APK cada 3 días. No pongas claves secretas: cualquiera que tenga el APK puede ver sus archivos.</p>
+      <p id="apkStatus" class="muted" role="status"></p>
+      <button id="apkSubmit" class="btn btn--main" type="submit">Compilar</button>
+      <button id="apkClose" class="btn" type="button">Cerrar</button>
+      <ul id="apkList" class="tool-list"></ul>
     </form>
   </div>
 
