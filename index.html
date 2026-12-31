@@ -182,9 +182,12 @@
       <button type="button" data-view="groups"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M3 19c0-6 10-6 10 0M15 14c4 0 6 2 6 5"/></svg>Grupos</button>
       <button type="button" data-view="chat"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat IA</button>
       <button type="button" data-view="mcp"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></svg>Conectores</button>
+      <button type="button" data-view="team"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
       <button type="button" id="collabButton"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
       <button type="button" data-view="library"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 14"/></svg>Biblioteca</button>
-      <button type="button" disabled><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 100 12 6 6 0 000-12zM9 14l-2 7 5-3 5 3-2-7"/></svg>Planes · pronto</button>
+      <button type="button" data-view="plans"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 100 12 6 6 0 000-12zM9 14l-2 7 5-3 5 3-2-7"/></svg>Planes</button>
+      <button type="button" data-view="analytics"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analíticas</button>
+      <button type="button" data-view="history"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M3 12a9 9 0 109-9 9 9 0 00-8 5M4 3v5h5"/></svg>Historial</button>
       <button type="button" data-view="news"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l8 5V5l-8 5zM19 9v6"/></svg>Novedades</button>
       <button type="button" data-view="account"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0"/></svg>Cuenta</button>
       <button type="button" data-view="settings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>Ajustes</button>
@@ -197,6 +200,10 @@
         <h1 id="viewTitle">Store</h1>
       </div>
 
+      <section id="analyticsView" class="view" hidden></section>
+      <section id="historyView" class="view" hidden></section>
+      <section id="teamView" class="view" hidden></section>
+      <section id="plansView" class="view" hidden></section>
       <section id="inicioView" class="view" hidden></section>
 <section id="storeView" class="view">
         <div class="store-hero"><div><h2>IceGloo Store</h2><p>Explora, gestiona y despliega tus aplicaciones, juegos y APKs en un solo lugar.</p></div>
@@ -505,6 +512,7 @@
   </div>
   <script defer src="vendor/landing.js"></script>
   <script defer src="vendor/inicio.js"></script>
+  <script defer src="pages.js"></script>
   <script defer src="extras.js"></script>
 </body>
 </html>

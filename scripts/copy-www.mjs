@@ -10,6 +10,7 @@ const files = [
   "app-shell.css",
   "live.js",
   "extras.js",
+  "pages.js",
   "styles.css",
   "app.js",
   "ice-code.js",

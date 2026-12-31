@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { inicio: "Inicio", store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes", admin: "Administración" };
+  const VIEWS = { inicio: "Inicio", analytics: "Analíticas", history: "Historial", team: "Colaborar", plans: "Planes", store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes", admin: "Administración" };
   const open = []; // pestañas abiertas del proyecto actual
   const folded = new Set();
   const prefs = {
@@ -68,6 +68,7 @@ mostrar();
     menu(false);
     if (view === "store") window.IceStore?.load();
     window.IceMcp?.show(view);
+    if (state.user) window.IcePages?.show(view, { user: state.user, client: state.client, projects: state.projects });
     if (view === "inicio" && state.user) window.IceInicio?.render({ user: state.user, client: state.client, projects: state.projects, open: openProject });
     window.IceSections?.show(view);
     window.IceGroups?.show(view);
@@ -593,6 +594,7 @@ mostrar();
     byId("historyBox").hidden = true;
     byId("historyList").replaceChildren();
     window.IceLive?.reset();
+    window.IcePages?.reset();
     byId("fileList").replaceChildren();
     byId("openTabs").replaceChildren();
     byId("topSearch").value = "";
