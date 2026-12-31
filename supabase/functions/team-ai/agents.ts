@@ -71,7 +71,7 @@ const TOOLS = [
   tool("read_project", "Muestra los archivos de un proyecto.", { project_id: s }, ["project_id"]),
   tool("read_file", "Lee un archivo.", { project_id: s, path: s }, ["project_id", "path"]),
   tool("terminal_status", "Dice si el usuario tiene su terminal abierta para el proyecto.", {}),
-  tool("run_command", "Pide un comando en la terminal del usuario; él lo aprueba.", { command: s }, ["command"], true),
+  tool("run_command", "Pide un comando en la terminal del usuario; él lo aprueba. Un servidor queda encendido; adminístralo con icegloo:procesos, icegloo:ver N e icegloo:parar N.", { command: s }, ["command"], true),
   tool("command_result", "Espera el resultado de un comando pedido.", { command_id: { type: "integer" } }, ["command_id"]),
   tool("write_file", "Crea o reemplaza por completo un archivo. Léelo antes.", { project_id: s, path: s, content: s }, ["project_id", "path", "content"], true),
   tool("add_task", "Añade una tarea al tablero.", { title: s, member_id: s }, ["title"], true),
