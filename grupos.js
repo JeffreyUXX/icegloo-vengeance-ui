@@ -72,6 +72,7 @@
     byId("groupDetail").hidden = false;
     for (const card of byId("groupList").children) card.classList.toggle("is-open", card.dataset.id === String(group.id));
     byId("groupTitle").textContent = group.name;
+    byId("groupTitle").dataset.i = group.name[0].toUpperCase();
     byId("groupAbout").textContent = group.description;
     for (const id of ["groupProjects", "groupMembers", "groupMessages"]) byId(id).replaceChildren();
     byId("groupInvite").hidden = group.owner_id !== me();
@@ -122,7 +123,7 @@
 
   async function messages() {
     const group = current;
-    const rows = await attempt(client().from("ice_group_messages").select("id, user_id, content").eq("group_id", group.id).order("id", { ascending: false }).limit(100), "No se pudo cargar el chat.");
+    const rows = await attempt(client().from("ice_group_messages").select("id, user_id, content, created_at").eq("group_id", group.id).order("id", { ascending: false }).limit(100), "No se pudo cargar el chat.");
     if (!rows || current !== group) return;
     const people = await attempt(client().from("ice_profiles").select("user_id, username").in("user_id", [...new Set(rows.map((row) => row.user_id))]), "No se pudo cargar el chat.");
     if (!people || current !== group) return;
@@ -132,6 +133,7 @@
       const bubble = node("div", "bubble bubble--" + (mine ? "user" : "assistant"));
       if (!mine) bubble.append(node("strong", "bubble-author", names.get(row.user_id) ?? "antiguo miembro"));
       bubble.append(node("span", "", row.content));
+      if (row.created_at) bubble.append(node("small", "bubble-time", new Date(row.created_at).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })));
       return bubble;
     }));
     byId("groupMessages").scrollTop = byId("groupMessages").scrollHeight;
