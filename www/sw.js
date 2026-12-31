@@ -1,8 +1,17 @@
-const CACHE_NAME = "icegloo-shell-v6";
+const CACHE_NAME = "icegloo-shell-v17";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./styles.css",
+  "./login.css",
+  "./app-shell.css",
+  "./live.js",
+  "./extras.js",
+  "./vendor/inicio.js",
+  "./vendor/landing.css",
+  "./vendor/landing.js",
+  "./assets/icegloo-wordmark-dark.svg",
+  "./assets/icegloo-mark.svg",
   "./config.js",
   "./vendor/supabase.js",
   "./app.js",
@@ -10,6 +19,9 @@ const SHELL_FILES = [
   "./app.css",
   "./store.js",
   "./mcp.js",
+  "./conectores.js",
+  "./oauth.html",
+  "./oauth.js",
   "./sandbox.js",
   "./runner.html",
   "./runner.js",

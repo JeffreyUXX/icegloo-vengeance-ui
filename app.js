@@ -34,11 +34,15 @@
     session: (() => { try { return window.sessionStorage; } catch { return null; } })()
   };
 
-  // La sesión se conserva siempre en este dispositivo hasta que se cierre.
+  // La sesión se conserva en el dispositivo, salvo que se desmarque "Mantener sesión iniciada".
   const sessionStorageAdapter = {
     getItem: (key) => safeStorage.read(browserStores.local, key) ?? safeStorage.read(browserStores.session, key),
     setItem(key, value) {
-      if (!safeStorage.write(browserStores.local, key, value)) safeStorage.write(browserStores.session, key, value);
+      const keep = byId("rememberMe")?.checked !== false && !safeStorage.read(browserStores.session, "icegloo-temporal");
+      if (keep && safeStorage.write(browserStores.local, key, value)) return;
+      safeStorage.write(browserStores.session, "icegloo-temporal", "1");
+      safeStorage.remove(browserStores.local, key);
+      safeStorage.write(browserStores.session, key, value);
     },
     removeItem(key) {
       safeStorage.remove(browserStores.local, key);
@@ -80,7 +84,7 @@
     googleOAuthButton.hidden = !showOAuth;
 
     const headings = {
-      login: ["Qué bueno verte.", "Entra a tu cuenta y vuelve a tu espacio."],
+      login: ["Bienvenido a IceGloo", "Inicia sesión para acceder a tu espacio de trabajo"],
       register: ["Empieza por aquí.", "Crea tu cuenta IceGloo con tu correo electrónico."],
       recover: ["Recupera tu acceso.", "Te enviaremos un enlace si la cuenta puede recibirlo."],
       updatePassword: ["Elige una clave nueva.", "Guarda una contraseña segura para volver a entrar."]

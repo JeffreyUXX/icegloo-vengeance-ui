@@ -593,7 +593,7 @@
       // El mismo chat vive junto al editor en el Studio y a pantalla completa en Chat.
       byId(view === "studio" ? "studioDock" : "chatView").append(byId("chatDock"));
       openChat(view === "chat" || view === "studio");
-      panel(view === "studio" && window.matchMedia("(min-width: 1100px)").matches);
+      panel(false);
       mentions(false);
       renderFocus();
       if (view === "mcp") { teamSeen = ""; refresh(); loadConnections(); loadLinks(); }

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { store: "Store", studio: "Studio", chat: "Chat", mcp: "Conectores", settings: "Ajustes" };
+  const VIEWS = { inicio: "Inicio", store: "Store", studio: "Studio", chat: "Chat", mcp: "Conectores", settings: "Ajustes" };
   const open = []; // pestañas abiertas del proyecto actual
   const folded = new Set();
   const prefs = {
@@ -68,7 +68,8 @@ mostrar();
     menu(false);
     if (view === "store") window.IceStore?.load();
     window.IceMcp?.show(view);
-    if (view === "studio") requestAnimationFrame(() => state.editor?.refresh());
+    if (view === "inicio" && state.user) window.IceInicio?.render({ user: state.user, client: state.client, projects: state.projects, open: openProject });
+    if (view === "studio") requestAnimationFrame(() => { state.editor?.refresh(); if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() }); });
   }
 
   const mode = (name) => ({
@@ -191,6 +192,7 @@ mostrar();
   }
 
   function changed() {
+    if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() });
     state.dirty = true;
     status("Sin guardar…", "pending");
     clearTimeout(state.timer);
@@ -283,6 +285,7 @@ mostrar();
     const last = prefs.get("file:" + project.id);
     openFile(last in project.files ? last : mainFile());
     status("Guardado", "success");
+    if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() });
   }
 
   async function createProject(name, { team = false, files = STARTER, main = "index.html" } = {}) {
@@ -530,13 +533,14 @@ mostrar();
     byId("userAvatar").textContent = (user.email || "?")[0].toUpperCase();
     startEditor();
     applySettings();
-    show(prefs.get("view", "store"));
+    show(prefs.get("view", "inicio"));
     status("Cargando…", "pending");
     const { data, error } = await client.from("ice_code_projects")
       .select(FIELDS).order("updated_at", { ascending: false });
     if (state.user?.id !== user.id) return;
     if (error) { status("No se pudieron cargar tus proyectos. Recarga la página.", "error"); return; }
     state.projects = data;
+    if (document.body.dataset.view === "inicio") show("inicio");
     clearInterval(state.poll);
     state.poll = setInterval(pull, 5000);
     if (!data.some((project) => project.owner_id === user.id)) { await createProject("Mi primer sitio"); return; }
@@ -552,6 +556,7 @@ mostrar();
     byId("teamDialog").hidden = true;
     byId("historyBox").hidden = true;
     byId("historyList").replaceChildren();
+    window.IceLive?.reset();
     byId("fileList").replaceChildren();
     byId("openTabs").replaceChildren();
     byId("topSearch").value = "";

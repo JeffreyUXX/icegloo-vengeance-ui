@@ -2,7 +2,9 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { store: "Store", studio: "Studio", chat: "Chat", mcp: "MCP", settings: "Ajustes" };
+  const VIEWS = { inicio: "Inicio", store: "Store", studio: "Studio", chat: "Chat", mcp: "Conectores", settings: "Ajustes" };
+  const open = []; // pestañas abiertas del proyecto actual
+  const folded = new Set();
   const prefs = {
     get: (name, fallback) => { try { return localStorage.getItem("icegloo-" + name) ?? fallback; } catch { return fallback; } },
     set: (name, value) => { try { localStorage.setItem("icegloo-" + name, value); } catch {} }
@@ -62,9 +64,12 @@ mostrar();
       if (active) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
     }
     byId("viewTitle").textContent = VIEWS[view];
+    document.body.dataset.view = view;
+    menu(false);
     if (view === "store") window.IceStore?.load();
     window.IceMcp?.show(view);
-    if (view === "studio") requestAnimationFrame(() => state.editor?.refresh());
+    if (view === "inicio" && state.user) window.IceInicio?.render({ user: state.user, client: state.client, projects: state.projects, open: openProject });
+    if (view === "studio") requestAnimationFrame(() => { state.editor?.refresh(); if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() }); });
   }
 
   const mode = (name) => ({
@@ -78,21 +83,79 @@ mostrar();
     return "index.html" in project.files ? "index.html" : Object.keys(project.files).sort()[0];
   }
 
-  function renderFiles() {
-    const list = byId("fileList");
+  const ICONS = { html: "🟧", htm: "🟧", css: "🟦", js: "🟨", mjs: "🟨", ts: "🔷", json: "🟫", md: "ⓘ", py: "🐍" };
+  const icon = (name) => ICONS[name.split(".").pop().toLowerCase()] || "📄";
+
+  function element(tag, className, text) {
+    const item = document.createElement(tag);
+    item.className = className;
+    if (text !== undefined) item.textContent = text;
+    return item;
+  }
+
+  function fileButton(name, label, depth) {
     const main = mainFile();
-    list.replaceChildren();
-    for (const name of Object.keys(state.project.files).sort()) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "file-chip" + (name === state.file ? " is-active" : "");
-      button.textContent = (name === main ? "★ " : "") + name;
-      button.addEventListener("click", () => openFile(name));
-      list.append(button);
+    const button = element("button", "tree-item file-chip" + (name === state.file ? " is-active" : ""), `${icon(name)} ${label}${name === main ? " ★" : ""}`);
+    button.type = "button";
+    button.style.paddingLeft = 10 + depth * 14 + "px";
+    button.addEventListener("click", () => { explorer(false); openFile(name); });
+    return button;
+  }
+
+  // Los nombres con "/" se muestran como carpetas.
+  function tree(names, prefix, depth) {
+    const folders = new Set();
+    const files = [];
+    for (const name of names) {
+      const rest = name.slice(prefix.length);
+      if (rest.includes("/")) folders.add(rest.split("/")[0]); else files.push(name);
     }
+    const nodes = [];
+    for (const folder of [...folders].sort()) {
+      const path = prefix + folder + "/";
+      const shut = folded.has(path);
+      const button = element("button", "tree-item", `${shut ? "▸" : "▾"} ${folder}`);
+      button.type = "button";
+      button.style.paddingLeft = 10 + depth * 14 + "px";
+      button.addEventListener("click", () => { if (shut) folded.delete(path); else folded.add(path); renderFiles(); });
+      nodes.push(button);
+      if (!shut) nodes.push(...tree(names.filter((name) => name.startsWith(path)), path, depth + 1));
+    }
+    return nodes.concat(files.sort().map((name) => fileButton(name, name.slice(prefix.length), depth)));
+  }
+
+  function renderTabs() {
+    for (let i = open.length - 1; i >= 0; i--) if (!(open[i] in state.project.files)) open.splice(i, 1);
+    byId("openTabs").replaceChildren(...open.map((name) => {
+      const tab = element("span", "tab" + (name === state.file ? " is-active" : ""));
+      const label = element("button", "tab-name", `${icon(name)} ${name.split("/").pop()}`);
+      label.type = "button";
+      label.title = name;
+      label.addEventListener("click", () => openFile(name));
+      tab.append(label);
+      if (open.length > 1) {
+        const close = element("button", "tab-close", "×");
+        close.type = "button";
+        close.setAttribute("aria-label", "Cerrar " + name);
+        close.addEventListener("click", () => {
+          open.splice(open.indexOf(name), 1);
+          if (name === state.file) openFile(open.at(-1)); else renderTabs();
+        });
+        tab.append(close);
+      }
+      return tab;
+    }));
+  }
+
+  function renderFiles() {
+    const names = Object.keys(state.project.files);
+    const query = byId("topSearch").value.trim().toLowerCase();
+    const found = query ? names.filter((name) => name.toLowerCase().includes(query)).sort().map((name) => fileButton(name, name, 0)) : tree(names, "", 0);
+    byId("fileList").replaceChildren(element("div", "tree-root", "▾ " + state.project.name), ...found);
+    renderTabs();
     const select = byId("mainSelect");
-    select.replaceChildren(...Object.keys(state.project.files).sort().map((name) => new Option(name, name)));
-    select.value = main;
+    select.replaceChildren(...names.sort().map((name) => new Option(name, name)));
+    select.value = mainFile();
   }
 
   function renderProjects() {
@@ -107,10 +170,12 @@ mostrar();
     byId("projectSelect").replaceChildren(group("Míos", solo), ...(team.length ? [group("Team", team)] : []));
     byId("projectSelect").value = state.project.id;
     byId("projectName").value = state.project.name;
+    window.IceMcp?.projects(state.projects.filter((project) => project.owner_id === state.user.id), state.project);
   }
 
   function openFile(name) {
     state.file = name;
+    if (!open.includes(name)) open.push(name);
     prefs.set("file:" + state.project.id, name);
     const content = state.project.files[name];
     const binary = content.startsWith("data:");
@@ -127,6 +192,7 @@ mostrar();
   }
 
   function changed() {
+    if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() });
     state.dirty = true;
     status("Sin guardar…", "pending");
     clearTimeout(state.timer);
@@ -204,19 +270,22 @@ mostrar();
       const { data } = await state.client.from("ice_code_projects").select(FIELDS).eq("id", project.id).maybeSingle();
       if (data) Object.assign(project, data);
     }
+    if (state.project !== project) { open.length = 0; folded.clear(); }
     state.project = project;
+    byId("historyBox").hidden = true;
     state.base = snapshot(project);
     state.dirty = false;
     prefs.set("project", project.id);
     if (!Object.keys(project.files).length) { project.files = { ...STARTER }; state.dirty = true; }
     renderProjects();
     const mine = project.owner_id === state.user.id;
-    byId("teamButton").hidden = !project.is_team;
+    teamPill();
     byId("deleteProjectButton").hidden = !mine;
     byId("publishButton").hidden = !mine;
     const last = prefs.get("file:" + project.id);
     openFile(last in project.files ? last : mainFile());
     status("Guardado", "success");
+    if (state.project) window.IceLive?.update({ id: "project-" + state.project.id, files: state.project.files, entry: mainFile() });
   }
 
   async function createProject(name, { team = false, files = STARTER, main = "index.html" } = {}) {
@@ -228,13 +297,30 @@ mostrar();
     await openProject(data);
   }
 
+  // Cuántas personas comparten el proyecto Team.
+  async function teamPill() {
+    const { project, client } = state;
+    const pill = byId("teamPill");
+    pill.hidden = true;
+    if (!project.is_team) return;
+    const { data } = await client.from("ice_code_members").select("email").eq("project_id", project.id);
+    if (state.project !== project || !data) return;
+    pill.hidden = false;
+    pill.replaceChildren(element("span", "", `● ${data.length + 1} en el equipo`), ...data.slice(0, 3).map(({ email }) => element("span", "avatar", email[0].toUpperCase())));
+  }
+
   async function showTeam() {
     const { project, client, user } = state;
+    if (!project) return;
+    menu(false);
     const mine = project.owner_id === user.id;
     byId("teamError").textContent = "";
-    byId("inviteField").hidden = byId("inviteButton").hidden = !mine;
-    byId("leaveTeamButton").hidden = mine;
+    byId("teamSolo").hidden = byId("makeTeamButton").hidden = project.is_team;
+    byId("inviteField").hidden = byId("inviteButton").hidden = !mine || !project.is_team;
+    byId("leaveTeamButton").hidden = mine || !project.is_team;
     byId("teamDialog").hidden = false;
+    byId("memberList").replaceChildren();
+    if (!project.is_team) return;
     const { data, error } = await client.from("ice_code_members").select("email").eq("project_id", project.id).order("email");
     if (error) { byId("teamError").textContent = "No se pudo cargar el equipo."; return; }
     byId("memberList").replaceChildren(...data.map(({ email }) => {
@@ -248,6 +334,7 @@ mostrar();
         remove.addEventListener("click", async () => {
           await client.from("ice_code_members").delete().eq("project_id", project.id).eq("email", email);
           showTeam();
+          teamPill();
         });
         row.append(remove);
       }
@@ -263,6 +350,7 @@ mostrar();
     if (error) { byId("teamError").textContent = "No se pudo invitar (¿ya está en el equipo?)."; return; }
     byId("memberEmail").value = "";
     showTeam();
+    teamPill();
   }
 
   async function leaveTeam() {
@@ -288,6 +376,7 @@ mostrar();
     state.project = null;
     state.dirty = false;
     if (state.projects.length) await openProject(state.projects[0]); else await createProject("Mi sitio");
+    window.IceMcp?.refocus();
   }
 
   function validName(name) {
@@ -322,6 +411,47 @@ mostrar();
     delete state.project.files[state.file];
     openFile(mainFile());
     changed();
+  }
+
+  // ---- Historial y deshacer ----
+  async function showHistory() {
+    const box = byId("historyBox");
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!(await save())) return;
+    const { project, client } = state;
+    box.hidden = false;
+    byId("historyList").replaceChildren();
+    byId("historyStatus").textContent = "Cargando…";
+    const { data, error } = await client.from("ice_file_versions").select("id, path, by_ai, created_at")
+      .eq("project_id", project.id).order("id", { ascending: false }).limit(60);
+    if (state.project !== project) return;
+    if (error) { byId("historyStatus").textContent = "No se pudo cargar el historial."; return; }
+    byId("historyStatus").textContent = data.length ? "Restaurar devuelve el archivo a como estaba." : "Aún no hay versiones anteriores.";
+    byId("historyList").replaceChildren(...data.map((version) => {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `${version.path} · antes de un cambio ${version.by_ai ? "de IA" : "de una persona"} · ${new Date(version.created_at).toLocaleString("es")}`;
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.className = "btn";
+      restore.textContent = "Restaurar";
+      restore.addEventListener("click", () => restoreVersion(version));
+      item.append(label, restore);
+      return item;
+    }));
+  }
+
+  async function restoreVersion(version) {
+    if (!confirm(`¿Restaurar ${version.path}? La versión actual quedará en el historial.`)) return;
+    const { project, client } = state;
+    if (!(await save())) return;
+    const { data, error } = await client.rpc("restore_file_version", { p_id: version.id });
+    if (error || !data?.[0]) { byId("historyStatus").textContent = "No se pudo restaurar (permiso o más de 2 MB)."; return; }
+    if (state.project !== project) return;
+    merge(data[0]);
+    openFile(version.path);
+    byId("historyBox").hidden = true;
+    status("Versión restaurada", "success");
   }
 
   async function importFiles(list) {
@@ -373,6 +503,23 @@ mostrar();
     state.editor?.refresh();
   }
 
+  function menu(open) {
+    document.body.classList.toggle("nav-open", open);
+    byId("menuButton").setAttribute("aria-expanded", String(open));
+    byId("projectMenu").open = false;
+    explorer(false);
+  }
+
+  function explorer(open) {
+    byId("explorer").classList.toggle("is-open", open);
+    byId("explorerToggle").setAttribute("aria-expanded", String(open));
+  }
+
+  function collaborate() {
+    show("studio");
+    showTeam();
+  }
+
   async function mount(client, user) {
     // La renovación del token vuelve a llamar aquí: no se recarga nada.
     if (state.user?.id === user.id) return;
@@ -382,15 +529,18 @@ mostrar();
     document.body.classList.add("workspace-active");
     byId("app").hidden = false;
     byId("settingsEmail").textContent = user.email || "Tu cuenta";
+    byId("userName").textContent = (user.email || "Tu cuenta").split("@")[0];
+    byId("userAvatar").textContent = (user.email || "?")[0].toUpperCase();
     startEditor();
     applySettings();
-    show(prefs.get("view", "store"));
+    show(prefs.get("view", "inicio"));
     status("Cargando…", "pending");
     const { data, error } = await client.from("ice_code_projects")
       .select(FIELDS).order("updated_at", { ascending: false });
     if (state.user?.id !== user.id) return;
     if (error) { status("No se pudieron cargar tus proyectos. Recarga la página.", "error"); return; }
     state.projects = data;
+    if (document.body.dataset.view === "inicio") show("inicio");
     clearInterval(state.poll);
     state.poll = setInterval(pull, 5000);
     if (!data.some((project) => project.owner_id === user.id)) { await createProject("Mi primer sitio"); return; }
@@ -404,6 +554,15 @@ mostrar();
     window.IceMcp?.reset();
     Object.assign(state, { client: null, user: null, projects: [], project: null, file: null, base: null, dirty: false });
     byId("teamDialog").hidden = true;
+    byId("historyBox").hidden = true;
+    byId("historyList").replaceChildren();
+    window.IceLive?.reset();
+    byId("fileList").replaceChildren();
+    byId("openTabs").replaceChildren();
+    byId("topSearch").value = "";
+    open.length = 0;
+    folded.clear();
+    menu(false);
     state.loading = true;
     state.editor?.setValue("");
     state.loading = false;
@@ -416,6 +575,7 @@ mostrar();
   byId("projectName").addEventListener("input", (event) => {
     state.project.name = event.target.value;
     byId("projectSelect").selectedOptions[0].textContent = event.target.value || "Sin nombre";
+    renderFiles();
     changed();
   });
   byId("newProjectButton").addEventListener("click", () => {
@@ -426,6 +586,7 @@ mostrar();
   byId("newFileButton").addEventListener("click", newFile);
   byId("renameFileButton").addEventListener("click", renameFile);
   byId("deleteFileButton").addEventListener("click", deleteFile);
+  byId("historyButton").addEventListener("click", showHistory);
   byId("importInput").addEventListener("change", (event) => importFiles([...event.target.files]).then(() => { event.target.value = ""; }));
   byId("mainSelect").addEventListener("change", (event) => { state.project.main_file = event.target.value; renderFiles(); changed(); });
   byId("runButton").addEventListener("click", preview);
@@ -438,6 +599,27 @@ mostrar();
     if (project) createProject(("Copia de " + project.name).slice(0, 80), { files: { ...project.files }, main: mainFile() });
   });
   byId("teamButton").addEventListener("click", showTeam);
+  byId("teamPill").addEventListener("click", showTeam);
+  for (const id of ["collabButton", "topTeam", "panelCollab"]) byId(id).addEventListener("click", collaborate);
+  byId("makeTeamButton").addEventListener("click", async () => {
+    const { project } = state;
+    byId("teamDialog").hidden = true;
+    await createProject((project.name + " (Team)").slice(0, 80), { team: true, files: { ...project.files }, main: mainFile() });
+    if (state.project?.is_team) showTeam();
+  });
+  byId("topRun").addEventListener("click", () => { if (state.project) preview(); });
+  byId("menuButton").addEventListener("click", () => menu(!document.body.classList.contains("nav-open")));
+  byId("explorerToggle").addEventListener("click", () => explorer(!byId("explorer").classList.contains("is-open")));
+  byId("userButton").addEventListener("click", () => show("settings"));
+  byId("themeButton").addEventListener("click", () => { prefs.set("theme", prefs.get("theme", "dark") === "dark" ? "light" : "dark"); applySettings(); });
+  byId("topSearch").addEventListener("input", () => { if (document.body.dataset.view === "studio" && state.project) renderFiles(); });
+  // Enter: fuera del Studio, busca en la Store.
+  byId("topSearch").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || document.body.dataset.view === "studio") return;
+    byId("storeSearch").value = event.target.value;
+    show("store");
+    byId("storeSearch").dispatchEvent(new Event("input"));
+  });
   byId("teamForm").addEventListener("submit", invite);
   byId("leaveTeamButton").addEventListener("click", leaveTeam);
   byId("closeTeamButton").addEventListener("click", () => { byId("teamDialog").hidden = true; });
@@ -457,5 +639,5 @@ mostrar();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
   applySettings();
 
-  window.IceCode = { mount, unmount, flushSave: save, get client() { return state.client; }, get user() { return state.user; } };
+  window.IceCode = { mount, unmount, flushSave: save, show, get client() { return state.client; }, get user() { return state.user; } };
 })();

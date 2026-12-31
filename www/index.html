@@ -27,53 +27,42 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/mode/markdown/markdown.min.js"></script>
   <script defer src="config.js"></script>
   <script defer src="sandbox.js"></script>
+  <script defer src="live.js"></script>
   <script defer src="store.js"></script>
+  <script defer src="conectores.js"></script>
   <script defer src="mcp.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
+  <link rel="stylesheet" href="vendor/landing.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
 <body>
   <div class="ambient ambient--one" aria-hidden="true"></div>
   <div class="ambient ambient--two" aria-hidden="true"></div>
 
   <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="IceGloo, inicio">
-        <span class="brand-mark"><img src="assets/icegloo-icon-512.png" alt=""></span>
-        <span class="brand-word">IceGloo<span class="brand-period">.</span></span>
-      </a>
-      <div class="topbar-note"><span class="status-dot" aria-hidden="true"></span> Tu espacio, protegido</div>
-    </header>
-
     <main class="main-grid">
       <section class="intro" aria-labelledby="intro-title">
-        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">✳</span> UN NUEVO COMIENZO</p>
-        <h1 id="intro-title">Tu mundo.<br><span>Tu espacio.</span><br>Tu IceGloo.</h1>
-        <p class="intro-copy">Accede con tu correo o continúa con Google para abrir tu espacio.</p>
-
-        <div class="feature-list" aria-label="Características de IceGloo">
-          <div class="feature-item">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19 6v5.2c0 4.5-3 7.7-7 9.6-4-1.9-7-5.1-7-9.6V6l7-2.8Z" stroke="currentColor" stroke-width="1.6"/><path d="m9 12.1 2 2 4.3-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            <span><strong>Acceso cuidado</strong><small>Verificación y recuperación por correo</small></span>
-          </div>
-          <div class="feature-item">
-            <span class="feature-icon feature-icon--spark" aria-hidden="true">✧</span>
-            <span><strong>Un comienzo limpio</strong><small>Una identidad nueva para IceGloo</small></span>
-          </div>
+        <header class="lp-top"><a href="./"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a><span class="pill">v2.4.0 · Vengeance Edition</span>
+          <nav><button type="button" data-go>Studio</button><button type="button" data-go>Store</button><button type="button" data-go>Conectores</button><button type="button" data-go>Docs</button></nav></header>
+        <div class="lp-hero">
+          <h1 id="intro-title"><span>De la idea al proyecto.</span><span class="accent">Todo en tu IceGloo.</span></h1>
+          <p>La plataforma corporativa todo-en-uno para creadores, agencias y equipos de desarrollo. Construye, conecta y publica con IA.</p>
+          <div class="lp-cta"><span id="lp-start"><button type="button" data-mode="register">Comenzar gratis →</button></span><button type="button" class="ghost" data-go>Ver demo</button></div>
         </div>
-
-        <div class="intro-foot"><span class="foot-line"></span><span>HECHO PARA SEGUIR ADELANTE</span></div>
+        <div class="lp-mock" aria-hidden="true"><div class="m-bar"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"><i></i></div>
+          <div class="m-files"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="m-main"><i></i><i></i><div><b></b><b></b><b></b></div><u></u><u></u><u></u></div><div class="m-chat"><i></i><i></i><i></i></div></div>
       </section>
 
       <section class="auth-card" aria-label="Acceso a IceGloo">
         <div class="card-topline"><span class="card-kicker">BIENVENIDO A ICEGLOO</span><span class="lock-label"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="7" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5.2 7V4.9a2.8 2.8 0 0 1 5.6 0V7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> CONEXIÓN SEGURA</span></div>
 
+        <div class="lp-brand"><img src="assets/icegloo-mark.svg" alt=""><span class="pill">ICEGLOO AUTH</span></div>
         <div id="authPanel">
           <div class="auth-heading">
-            <h2 id="authTitle">Qué bueno verte.</h2>
-            <p id="authSubtitle">Entra a tu cuenta y vuelve a tu espacio.</p>
+            <h2 id="authTitle">Bienvenido a IceGloo</h2>
+            <p id="authSubtitle">Inicia sesión para acceder a tu espacio de trabajo</p>
           </div>
 
           <div class="auth-tabs" aria-label="Tipo de acceso">
@@ -86,11 +75,11 @@
               <label for="loginEmail">Correo electrónico</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254">
               </div>
             </div>
             <div class="field">
-              <div class="label-row"><label for="loginPassword">Contraseña</label><button class="text-link" type="button" data-mode="recover">¿La olvidaste?</button></div>
+              <div class="label-row"><label for="loginPassword">Contraseña</label><button class="text-link" type="button" data-mode="recover">¿Olvidaste tu contraseña?</button></div>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7.2a4 4 0 1 1 8 0V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15" r="1.15" fill="currentColor"/></svg>
                 <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
@@ -105,7 +94,7 @@
               <label for="registerEmail">Correo electrónico</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254">
               </div>
             </div>
             <div class="field">
@@ -125,7 +114,7 @@
               <label for="recoverEmail">Correo de tu cuenta</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="recoverEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="recoverEmail" name="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254">
               </div>
             </div>
             <button class="primary-button" type="submit"><span>Enviar enlace de recuperación</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -145,14 +134,15 @@
             <button class="primary-button" type="submit"><span>Guardar contraseña nueva</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </form>
 
-          <div id="oauthDivider" class="oauth-divider" role="separator"><span>O CONTINÚA CON</span></div>
+          <div id="oauthDivider" class="oauth-divider" role="separator"><span>o continuar con correo electrónico</span></div>
           <button id="googleOAuthButton" class="google-button" type="button">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2l6.3 4.9c3.7-3.4 6.4-8.4 6.4-14.7Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.4-4.8l-6.3-4.9c-1.8 1.2-4.1 2-7.1 2-5.4 0-10-3.7-11.6-8.7l-6.5 5C9.2 39.3 16 44 24 44Z"/><path fill="#FBBC05" d="M12.4 27.6a12 12 0 0 1 0-7.2l-6.5-5a20 20 0 0 0 0 17.2l6.5-5Z"/><path fill="#EA4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4 16 4 9.2 8.7 5.9 15.4l6.5 5C14 15.4 18.6 11.7 24 11.7Z"/></svg>
             <span>Continuar con Google</span>
           </button>
 
+          <div class="lp-row"><label><input type="checkbox" id="rememberMe" checked> Mantener sesión iniciada</label><span>¿No tienes cuenta? <button type="button" data-mode="register">Regístrate</button></span></div>
           <p id="authStatus" class="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
-          <p class="auth-privacy"><span class="privacy-check" aria-hidden="true">✓</span> Tu contraseña se valida con Supabase Auth; IceGloo no la almacena.</p>
+          <p class="auth-privacy">IceGloo Vengeance UI • Conexión segura con Supabase Auth</p>
         </div>
 
         <div class="card-bottom"><span>ICEGLOO <span class="bottom-slash">/</span> ACCESO</span><span>01 — TU CUENTA</span></div>
@@ -162,80 +152,187 @@
     <footer class="site-footer"><span>© <span id="year"></span> IceGloo</span><span>Un espacio nuevo empieza con un paso.</span></footer>
   </div>
   <div id="app" hidden>
+    <header class="apptop">
+      <span class="apptop-brand"><img src="assets/icegloo-icon-192.png" alt=""> IceGloo.</span>
+      <input id="topSearch" class="input" type="search" placeholder="Buscar en IceGloo..." aria-label="Buscar en IceGloo">
+      <div class="apptop-actions">
+        <button id="themeButton" class="icon-btn desk" type="button" aria-label="Cambiar tema">☀</button>
+        <button id="userButton" class="user-btn desk" type="button"><span id="userAvatar" class="avatar"></span><span id="userName"></span> ⌄</button>
+        <button id="topTeam" class="icon-btn phone" type="button" aria-label="Colaborar">👥</button>
+        <button id="topRun" class="icon-btn phone" type="button" aria-label="Ejecutar">▷</button>
+        <button id="menuButton" class="icon-btn phone" type="button" aria-label="Menú" aria-expanded="false">☰</button>
+      </div>
+    </header>
     <nav class="nav" aria-label="Secciones">
-      <strong>IceGloo.</strong>
-      <button type="button" data-view="store">Store</button>
-      <button type="button" data-view="studio">Studio</button>
-      <button type="button" data-view="chat">Chat</button>
-      <button type="button" data-view="mcp">MCP</button>
-      <button type="button" data-view="settings">Ajustes</button>
+      <img class="nav-logo" src="assets/icegloo-wordmark-dark.svg" alt="IceGloo">
+      <button type="button" data-view="inicio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Inicio</button>
+      <button type="button" data-view="store"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v11H4zM3 9l2-5h14l2 5"/></svg>Store</button>
+      <button type="button" data-view="studio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Studio</button>
+      <button type="button" data-view="chat"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat IA</button>
+      <button type="button" data-view="mcp"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></svg>Conectores</button>
+      <button type="button" id="collabButton"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
+      <button type="button" disabled><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 14"/></svg>Biblioteca · pronto</button>
+      <button type="button" disabled><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 100 12 6 6 0 000-12zM9 14l-2 7 5-3 5 3-2-7"/></svg>Planes · pronto</button>
+      <button type="button" data-view="settings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>Ajustes</button>
+      <button type="button" id="navUser"><span class="avatar" id="navAvatar"></span><span><b id="navName"></b><small id="navMail"></small></span></button>
     </nav>
+    <nav class="bottombar" aria-label="Barra inferior"><button type="button" data-view="inicio"><b>⌂</b>Inicio</button><button type="button" data-view="store"><b>▦</b>Store</button><button type="button" data-view="studio"><b>‹/›</b>Studio</button><button type="button" data-view="chat"><b>◌</b>Chat IA</button><button type="button" id="moreButton"><b>☰</b>Más</button></nav>
     <main class="content">
-      <h1 id="viewTitle">Store</h1>
+      <div class="title-row">
+        <h1 id="viewTitle">Store</h1>
+      </div>
 
-      <section id="storeView" class="view">
-        <div id="storeTabs" class="files" role="group" aria-label="Apartados">
-          <button type="button" class="file-chip" data-tab="web">Páginas</button>
-          <button type="button" class="file-chip" data-tab="juego">Juegos</button>
-          <button type="button" class="file-chip" data-tab="apk">APK</button>
-          <button type="button" class="file-chip" data-tab="mine">Mis publicaciones</button>
-        </div>
-        <div class="row">
+      <section id="inicioView" class="view" hidden></section>
+<section id="storeView" class="view">
+        <div class="store-hero"><div><h2>IceGloo Store</h2><p>Explora, gestiona y despliega tus aplicaciones, juegos y APKs en un solo lugar.</p></div>
+          <button id="uploadApkButton" class="btn btn--main" type="button">+ Subir APK</button>
+          <div id="storeTabs" class="files" role="group" aria-label="Apartados">
+            <button type="button" class="file-chip" data-tab="all">Todos</button>
+            <button type="button" class="file-chip" data-tab="web">Páginas Web</button>
+            <button type="button" class="file-chip" data-tab="juego">Juegos</button>
+            <button type="button" class="file-chip" data-tab="apk">APKs</button>
+            <button type="button" class="file-chip" data-tab="mine">Mis publicaciones</button>
+          </div>
           <input id="storeSearch" class="input" type="search" placeholder="Buscar…" aria-label="Buscar en la Store">
-          <button id="uploadApkButton" class="btn" type="button">Subir APK</button>
         </div>
         <p id="storeStatus" class="muted" role="status"></p>
         <div id="storeList" class="store-grid"></div>
       </section>
 
-      <section id="studioView" class="view" hidden>
-        <div class="row">
+<section id="studioView" class="view" hidden>
+        <div class="studio-head">
+          <h2>Studio Editor</h2>
+          <button id="teamPill" class="team-pill" type="button" hidden></button>
+          <button id="publishButton" class="btn btn--main" type="button">⇪ Publicar</button>
+          <button id="teamButton" class="btn desk" type="button">👤+ Invitar</button>
           <select id="projectSelect" class="input" aria-label="Proyecto"></select>
-          <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
-          <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
-          <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
-          <button id="teamButton" class="btn" type="button" hidden>👥 Equipo</button>
-          <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar</button>
+          <details id="projectMenu" class="menu">
+            <summary class="btn" aria-label="Opciones del proyecto">⋯</summary>
+            <div class="menu-list">
+              <label>Nombre<input id="projectName" class="input" type="text" maxlength="80"></label>
+              <label>Archivo principal ★<select id="mainSelect" class="input"></select></label>
+              <button id="newProjectButton" class="btn" type="button">+ Proyecto</button>
+              <button id="newTeamButton" class="btn" type="button">+ Proyecto Team</button>
+              <button id="duplicateProjectButton" class="btn" type="button">Duplicar</button>
+              <button id="deleteProjectButton" class="btn btn--danger" type="button">Eliminar proyecto</button>
+            </div>
+          </details>
         </div>
-        <div class="row"><input id="projectName" class="input" type="text" maxlength="80" aria-label="Nombre del proyecto"><span id="saveState" role="status"></span></div>
-        <div class="row">
-          <button id="newFileButton" class="btn" type="button">+ Archivo</button>
-          <label class="btn">Importar<input id="importInput" type="file" multiple hidden></label>
-          <button id="renameFileButton" class="btn" type="button">Renombrar</button>
-          <button id="deleteFileButton" class="btn btn--danger" type="button">Borrar</button>
-        </div>
-        <div id="fileList" class="files"></div>
-        <div id="codeEditor" aria-label="Editor de código"></div>
-        <div class="row" style="margin-top:10px">
-          <label>Archivo principal ★ <select id="mainSelect" class="input"></select></label>
-          <button id="runButton" class="btn btn--main" type="button">▶ Ejecutar</button>
-          <button id="publishButton" class="btn" type="button">Publicar</button>
+        <div class="studio-grid">
+          <aside id="explorer" aria-label="Explorador">
+            <div class="explorer-head"><span>EXPLORADOR</span>
+              <button id="newFileButton" class="icon-btn" type="button" title="Nuevo archivo" aria-label="Nuevo archivo">＋</button>
+              <label class="icon-btn" title="Importar">⇧<input id="importInput" type="file" multiple hidden></label>
+              <button id="renameFileButton" class="icon-btn" type="button" title="Renombrar" aria-label="Renombrar">✎</button>
+              <button id="deleteFileButton" class="icon-btn" type="button" title="Borrar" aria-label="Borrar archivo">🗑</button>
+            </div>
+            <div id="fileList"></div>
+          </aside>
+          <div class="editor-col">
+            <div class="tabbar">
+              <button id="explorerToggle" class="icon-btn phone" type="button" aria-label="Archivos" aria-expanded="false">🗂</button>
+              <div id="openTabs"></div>
+              <span id="saveState" role="status"></span>
+              <button id="runButton" class="btn btn--main desk" type="button">▶ Ejecutar</button>
+            </div>
+            <div id="codeEditor" aria-label="Editor de código"></div>
+            <div class="bottom-panel">
+              <button id="historyButton" class="bottom-tab" type="button">🕘 Historial</button>
+              <div id="historyBox" hidden><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
+            </div>
+          </div>
+          <section id="livePane" aria-label="Vista previa en vivo"><div class="live-head"><span>Vista previa en vivo</span><button id="liveReload" class="icon-btn" type="button" aria-label="Recargar vista previa">⟳</button></div>
+            <div class="live-frame"><div id="liveBox"></div><div class="glow-conic"></div></div></section>
+          <div id="studioDock"></div>
         </div>
       </section>
 
       <section id="chatView" class="view" hidden>
-        <div class="box">
-          <strong>Mi conversación</strong>
-          <p class="muted">Todavía no hay un modelo de IA conectado: tus mensajes se guardan, pero nadie responde aún. El chat está preparado para añadirlo después.</p>
+        <div id="chatDock">
+          <div class="dock-title">IceGloo IA / Colaboración</div>
+          <div class="dock-bar">
+            <label class="ai-project">Proyecto de la IA <select id="aiProject" class="input"></select></label>
+            <button id="panelButton" class="btn" type="button" aria-expanded="false">⚙ <span class="desk">Opciones del Chat</span><span class="phone">Panel del Chat</span></button>
+          </div>
+          <button id="aiHere" class="btn btn--main" type="button" hidden></button>
+          <div id="chatPanel" role="group" aria-label="Panel del Chat" hidden>
+            <div class="panel-head phone"><strong>⚙ Panel del Chat</strong><button id="panelClose" type="button" aria-label="Cerrar">✕</button></div>
+            <details class="box" id="teamBox">
+          <summary>Equipo de IA</summary>
+          <p class="muted">Elige la coordinadora: ella reparte los roles. Las IA aparecen aquí al conectarlas en la sección Conectores.</p>
+          <p id="teamStatus" class="muted" role="status"></p>
+          <div id="teamList"></div>
+        </details>
+        <details class="box" id="taskBox">
+          <summary>Tareas</summary>
+          <form id="taskForm" class="row"><input id="taskTitle" class="input" type="text" maxlength="200" placeholder="Nueva tarea" aria-label="Nueva tarea"><button class="btn" type="submit">Añadir</button></form>
+          <p id="taskStatus" class="muted" role="status"></p>
+          <div id="taskList"></div>
+        </details>
+        <details class="box" id="memoryBox">
+          <summary>Memoria del equipo</summary>
+          <form id="memoryForm">
+            <label>Resumen<textarea id="memorySummary" class="input" rows="3" maxlength="4000"></textarea></label>
+            <label>Terminado<textarea id="memoryDone" class="input" rows="3" maxlength="4000"></textarea></label>
+            <label>Pendiente<textarea id="memoryPending" class="input" rows="3" maxlength="4000"></textarea></label>
+            <div class="row"><button class="btn" type="submit">Guardar memoria</button><span id="memoryStatus" class="muted" role="status"></span></div>
+          </form>
+        </details>
+          <button id="panelCollab" class="btn" type="button">👥 Sesión de Colaboración</button>
+            <button id="chatClear" class="btn btn--danger" type="button">🗑 Borrar chat</button>
+          </div>
+          <div id="chatMain">
+          <strong>Chat del equipo</strong>
+          <p class="muted">Llama a las IA por API con @Nombre o @todos. A las de MCP cópiales su instrucción en Equipo de IA.</p>
           <div id="chatList" aria-live="polite"></div>
           <span id="chatStatus" class="muted" role="status"></span>
-          <form id="chatForm"><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+          <div id="mentionMenu" hidden></div>
+          <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo..." aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+        </div>
         </div>
       </section>
 
       <section id="mcpView" class="view" hidden>
-        <div class="box" id="linkBox">
+        <div class="box con-wide" id="linkBox">
           <h2>Conectar una IA a tu IceGloo</h2>
-          <p class="muted">Crea un enlace MCP y pégalo en tu programa de IA. Podrá trabajar con tus proyectos. Quien tenga el enlace tiene esos permisos: no lo compartas.</p>
-          <label class="check"><input type="checkbox" checked disabled> Leer proyectos</label>
-          <label class="check"><input id="linkWrite" type="checkbox" checked> Escribir (crear y modificar archivos)</label>
-          <label class="check"><input id="linkPublish" type="checkbox"> Publicar en la Store (visible para todos)</label>
-          <div class="row"><button id="linkCreate" class="btn btn--main" type="button">Crear enlace</button><span id="linkStatus" class="muted" role="status"></span></div>
-          <div id="linkNew" hidden><p>Cópialo ahora: no se volverá a mostrar.</p><div class="row"><input id="linkUrl" class="input" type="text" readonly aria-label="Enlace MCP"><button id="linkCopy" class="btn" type="button">Copiar</button></div></div>
-          <ul id="linkList" class="tool-list"></ul>
+          <p class="muted">Añade esta dirección como conector MCP en tu IA. Te pedirá iniciar sesión en IceGloo y elegir los permisos.</p>
+          <div class="con-url"><input id="linkUrl" class="input" type="text" readonly aria-label="Dirección del conector" value="https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo"><button id="linkCopy" class="btn btn--main" type="button">Copiar</button></div>
+          <h3>Apps con acceso</h3>
+          <p id="linkStatus" class="muted" role="status"></p>
+          <ul id="linkList" class="app-grid"></ul>
         </div>
-        <h2>Probar otro servidor MCP</h2>
-        <form id="mcpForm" class="box" novalidate>
+        <div class="box con-wide" id="guideBox">
+          <h2>Atajos para conectar</h2>
+          <p class="muted">Toca tu IA y sigue los pasos.</p>
+          <div id="guideTiles" class="tiles"></div>
+          <div id="guidePanel" class="guide" hidden></div>
+        </div>
+        <div class="box con-wide" id="termBox">
+          <h2>Conectar tu terminal (Termux)</h2>
+          <p class="muted">Tus IA podrán pedir comandos en tu teléfono. Tú apruebas cada uno.</p>
+          <ol id="termSteps" class="steps"></ol>
+          <details><summary>Más comandos</summary><dl id="termMore" class="commands"></dl></details>
+        </div>
+        <div class="box" id="agentBox">
+          <h2>IA por API</h2>
+          <p id="apiStatus" class="muted" role="status"></p>
+          <div id="apiList"></div>
+            <form id="agentForm" novalidate>
+              <p class="muted">Responden solas en el chat. Tu proveedor puede cobrar cada respuesta. La clave se guarda cifrada y no se vuelve a mostrar.</p>
+              <label>Nombre<input id="agentName" class="input" type="text" maxlength="40" autocomplete="off"></label>
+              <label>Proveedor<select id="agentProvider" class="input"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option></select></label>
+              <label>Clave API<input id="agentKey" class="input" type="password" maxlength="400" autocomplete="off"></label>
+              <button id="agentModels" class="btn" type="button">Ver modelos</button>
+              <label>Modelo<select id="agentModel" class="input"></select></label>
+              <label class="check"><input id="agentWrite" type="checkbox" checked> Puede escribir archivos y tareas</label>
+              <button id="agentAdd" class="btn btn--main" type="submit" disabled>Agregar</button>
+              <a id="agentKeyLink" class="key-link" target="_blank" rel="noopener noreferrer" href="https://aistudio.google.com/apikey">Conseguir una clave ↗</a>
+              <span id="agentStatus" class="muted" role="status"></span>
+            </form>
+        </div>
+        <div class="box" id="otherBox">
+          <h2>Otros servidores MCP</h2>
+        <form id="mcpForm" novalidate>
           <label>Nombre de la conexión<input id="mcpName" class="input" type="text" maxlength="60" autocomplete="off"></label>
           <label>URL del servidor MCP<input id="mcpUrl" class="input" type="url" maxlength="500" placeholder="https://ejemplo.com/mcp" autocomplete="off"></label>
           <p class="muted">Transporte: Streamable HTTP. Solo servidores públicos sin autenticación.</p>
@@ -244,9 +341,10 @@
           <div id="mcpResult"></div>
           <div class="row"><button id="mcpTest" class="btn btn--main" type="submit">Probar conexión</button><button id="mcpSave" class="btn" type="button" disabled>Guardar conexión</button></div>
         </form>
-        <h2>Conexiones guardadas</h2>
-        <p id="mcpListStatus" class="muted" role="status"></p>
-        <div id="mcpList" class="store-grid"></div>
+          <h3>Conexiones guardadas</h3>
+          <p id="mcpListStatus" class="muted" role="status"></p>
+          <div id="mcpList" class="saved-list"></div>
+        </div>
       </section>
 
       <section id="settingsView" class="view" hidden>
@@ -297,6 +395,8 @@
       <h2>Equipo del proyecto</h2>
       <p class="muted">Quien invites podrá ver y editar este proyecto al entrar a IceGloo con ese correo. No se envía ningún email: avísale tú.</p>
       <ul id="memberList"></ul>
+      <p id="teamSolo" class="muted" hidden>Este proyecto es solo tuyo. Para invitar gente crea una copia Team con los mismos archivos.</p>
+      <button id="makeTeamButton" class="btn btn--main" type="button" hidden>Crear copia Team</button>
       <label id="inviteField">Correo de la persona<input id="memberEmail" class="input" type="email" maxlength="254" autocomplete="off"></label>
       <p id="teamError" class="error" role="status"></p>
       <button id="inviteButton" class="btn btn--main" type="submit">Invitar</button>
@@ -304,6 +404,9 @@
       <button id="closeTeamButton" class="btn" type="button">Cerrar</button>
     </form>
   </div>
+  <script defer src="vendor/landing.js"></script>
+  <script defer src="vendor/inicio.js"></script>
+  <script defer src="extras.js"></script>
 </body>
 </html>
 

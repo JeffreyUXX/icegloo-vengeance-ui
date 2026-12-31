@@ -6,6 +6,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const www = path.join(root, "www");
 const files = [
   "index.html",
+  "login.css",
+  "app-shell.css",
+  "live.js",
+  "extras.js",
   "styles.css",
   "app.js",
   "ice-code.js",
