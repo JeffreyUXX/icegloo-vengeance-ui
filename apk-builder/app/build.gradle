@@ -1,0 +1,28 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "app.icegloo.runner"
+    compileSdk = 36
+    defaultConfig {
+        applicationId System.getenv("APP_ID") ?: "app.icegloo.prueba"
+        minSdk 26
+        targetSdk 36
+        versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
+        versionName System.getenv("VERSION_NAME") ?: "1.0"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("KEYSTORE_PATH") ?: "falta.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias "icegloo"
+            keyPassword System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release }
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.17.1"
+}

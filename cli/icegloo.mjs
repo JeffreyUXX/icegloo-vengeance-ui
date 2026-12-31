@@ -487,11 +487,11 @@ async function terminal(args) {
   const quit = () => { stopAll(); rm(path.join(root, SCRIPT), { force: true }).finally(() => process.exit(130)); };
   reader.on("SIGINT", quit);
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, quit);
-  const approve = () => new Promise((resolve) => {
+  const approve = (signal) => new Promise((resolve) => {
     if (closed) return resolve(false);
     const no = () => resolve(false);
     reader.once("close", no);
-    reader.question("¿Ejecutar? (s/N) ", (answer) => { reader.off("close", no); resolve(/^s(i|í)?$/i.test(answer.trim())); });
+    reader.question("¿Ejecutar? (s/N) ", { signal }, (answer) => { reader.off("close", no); resolve(/^s(i|í)?$/i.test(answer.trim())); });
   });
   const poll = () => tool("terminal_poll", { project_id, isolated });
   const finish = (command_id, status, extra = {}) => tool("terminal_finish", { project_id, command_id, status, ...extra });
@@ -509,7 +509,23 @@ async function terminal(args) {
         busy = true;
         console.log(`\n${clean(item.author_name)} pide ejecutar:\n` + visible(item.command).split("\n").map((line) => "  | " + line).join("\n"));
         try {
-          if (!await approve()) {
+          const web = process.argv.includes("--web");
+          // Con --web vale lo primero que llegue: el teclado o los botones de la web.
+          let done = false;
+          const remote = (async () => {
+            while (!done && !closed) {
+              const row = (await poll().catch(() => [])).find((c) => c.id === item.id);
+              if (row?.decision === "rechazado") return false;
+              if (web && row?.decision === "aprobado") return true;
+              await new Promise((resolve) => setTimeout(resolve, 3000));
+            }
+            return false;
+          })();
+          const stop = new AbortController();
+          const ok = await Promise.race([approve(stop.signal), remote]);
+          done = true;
+          stop.abort();
+          if (!ok) {
             await finish(item.id, "rechazado");
             say("Rechazado.");
           } else {

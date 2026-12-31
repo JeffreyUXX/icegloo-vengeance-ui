@@ -35,6 +35,11 @@ function Inicio({ user, client, projects, open }: any) {
     <div className="head"><div><h2 className="hello">Hola de nuevo, {(user.email || "").split("@")[0]}</h2>
     <p className="sub">Tu espacio de trabajo está sincronizado.</p></div>
     <div className="chips"><span>RAM: 4.2GB / 8GB <Demo /></span><span>MCP: {n.mcp ?? "—"} Conectores</span><span>Builds: 4 Activas <Demo /></span></div></div>
+    <div className="phone">
+      {recent.map((p: any) => <button key={p.id} className="pcard" onClick={() => { open(p); go("studio"); }}><b>{p.name}</b><i>{p.is_team ? "Team" : "Personal"}</i><small>main · {ago(p.updated_at)}</small></button>)}
+    </div>
+    <div className="shortcuts">{[["studio", "✎", "Studio Editor"], ["termux", "›_", "Termux Terminal"], ["mcp", "⌘", "Conectores"], ["termux", "✓", "Aprobar Comando"]].map(([v, i, t]) =>
+      <button key={t} onClick={() => go(v)}><b>{i}</b>{t}</button>)}</div>
     <div className="stats">
       <Stat label="Proyectos activos" value={projects.length} note="En tu cuenta" />
       <Stat label="Peticiones IA / MCP" text="14,820" note="99.8% éxito" demo />
@@ -66,7 +71,6 @@ let root: ReturnType<typeof createRoot> | null = null;
     if (el) (root ??= createRoot(el)).render(<Inicio {...props} projects={[...props.projects]} />);
   }
 };
-document.getElementById("moreButton")?.addEventListener("click", (e) => { e.stopPropagation(); click("menuButton"); });
 if (document.body.dataset.view === "inicio") go("inicio");
 
 // barra superior y tarjeta de usuario

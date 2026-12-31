@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
-  const VIEWS = { inicio: "Inicio", analytics: "Analíticas", history: "Historial", team: "Colaborar", plans: "Planes", store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes", admin: "Administración" };
+  const VIEWS = { inicio: "Inicio", termux: "Terminal Termux", analytics: "Analíticas", history: "Historial", team: "Colaborar", plans: "Planes", store: "Store", studio: "Studio", library: "Biblioteca", groups: "Grupos", chat: "Chat", mcp: "Conectores", news: "Novedades", account: "Cuenta", settings: "Ajustes", admin: "Administración" };
   const open = []; // pestañas abiertas del proyecto actual
   const folded = new Set();
   const prefs = {
@@ -68,6 +68,7 @@ mostrar();
     menu(false);
     if (view === "store") window.IceStore?.load();
     window.IceMcp?.show(view);
+    if (state.user) window.IceTermux?.show(view, { client: state.client, projects: state.projects });
     if (state.user) window.IcePages?.show(view, { user: state.user, client: state.client, projects: state.projects });
     if (view === "inicio" && state.user) window.IceInicio?.render({ user: state.user, client: state.client, projects: state.projects, open: openProject });
     window.IceSections?.show(view);
@@ -288,6 +289,7 @@ mostrar();
     teamPill();
     byId("deleteProjectButton").hidden = !mine;
     byId("publishButton").hidden = !mine;
+    byId("apkButton").hidden = !mine;
     const last = prefs.get("file:" + project.id);
     openFile(last in project.files ? last : mainFile());
     status("Guardado", "success");
@@ -671,6 +673,9 @@ mostrar();
   });
   byId("publishButton").addEventListener("click", async () => {
     if (state.project && await save()) window.IceStore.publishDialog({ project: state.project, entry: mainFile() });
+  });
+  byId("apkButton").addEventListener("click", async () => {
+    if (state.project && await save()) window.IceApk.open(state.project);
   });
   byId("themeSelect").addEventListener("change", (event) => { prefs.set("theme", event.target.value); applySettings(); });
   byId("fontSelect").addEventListener("change", (event) => { prefs.set("font", event.target.value); applySettings(); });
