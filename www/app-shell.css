@@ -161,3 +161,31 @@ body.workspace-active{--purple:#38bdf8!important;--purple-bright:#38bdf8!importa
 #chatView:not([hidden]){max-width:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px}
 #groupMembers .avatar{border:1px solid #38bdf8}
 #storeView .store-card::after{content:"";display:block;height:56px;margin-top:8px;border-radius:8px;background:linear-gradient(135deg,#38bdf833,#7e22ce33 60%,#0b0d10)}
+/* Ajuste fino según las referencias */
+body.workspace-active #app{background:linear-gradient(#ffffff06 1px,#0000 1px) 0 0/32px 32px,linear-gradient(90deg,#ffffff06 1px,#0000 1px) 0 0/32px 32px,#0b0d10}
+body.no-glow *{box-shadow:none!important}body.no-glow .glow-conic{display:none}
+.pg-gap{margin-top:14px}.pg-spark{display:block;width:100%;height:28px}.pg-spark polyline{fill:none;stroke:#38bdf8;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.pg-donut{width:130px;height:130px;border-radius:50%;margin:0 auto 14px;background:conic-gradient(#38bdf8 0 42%,#1d8fb8 0 70%,#1b6480 0 88%,#4b6b76 0);mask:radial-gradient(closest-side,#0000 60%,#000 61%)}
+.pg-actions{display:flex;gap:8px;flex-wrap:wrap}.pg-link{background:none;border:0;color:#38bdf8;cursor:pointer;padding:0}
+.pg-seg{display:flex;border:1px solid var(--line);border-radius:99px;padding:3px;background:var(--panel)}.pg-seg button{border:0;background:none;color:var(--muted);border-radius:99px;padding:6px 14px;cursor:pointer}.pg-seg button.on{background:#38bdf8;color:#04121c}
+.pg-plans{padding-top:12px}.pg-card.best{position:relative}.pg-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#38bdf8;color:#04121c;border-radius:99px;padding:3px 10px;font-size:.68rem;font-weight:800;white-space:nowrap}
+.pg-plans ul{list-style:none;padding:0;border-top:1px solid var(--line);padding-top:10px}.pg-plans li::before{content:"✓";color:#38bdf8;margin-right:8px}
+.pf{grid-column:1/-1;display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:18px}.pf>div{display:grid;gap:4px;justify-items:start;flex:1;min-width:0}.pf strong{font-size:1.3rem}.pf small{color:var(--muted);overflow-wrap:anywhere}
+.pf-face{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:2rem;font-weight:800;background:#0b4f6c;border:2px solid #38bdf8;box-shadow:0 0 22px #38bdf866}
+.roles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.role{display:grid;gap:4px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;cursor:pointer}.role small{color:var(--muted)}.role.on{border-color:#38bdf8;box-shadow:0 0 24px #38bdf840}
+.pf-glow{grid-column:1/-1}
+.dock-column{display:flex;flex-direction:column;min-width:0;min-height:0}.dock-column>#studioDock{flex:1;min-height:0;display:flex;flex-direction:column}
+.dock-extra{max-height:38%;overflow:auto;padding:0 8px}.dock-extra:empty{display:none}.dock-extra .box{margin:6px 0;padding:8px}
+#liveUrl{flex:1;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--muted);overflow:hidden}
+#storeView .store-card{position:relative;padding-left:64px;padding-right:96px;min-height:96px}
+#storeView .store-card::before{content:attr(data-i);position:absolute;left:14px;top:16px;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-weight:800;color:#38bdf8;background:#38bdf81a;border:1px solid var(--line)}
+#storeView .store-card::after{position:absolute;right:0;top:0;bottom:0;width:86px;height:auto;margin:0;border-radius:0 9px 9px 0;opacity:.8}
+#storeView .store-card .demo{float:none;position:absolute;right:8px;top:8px;z-index:1}
+@media(max-width:720px){
+.roles{gap:8px}.role{padding:10px;text-align:center}.role small{display:none}
+.stats{display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory}.stats>*{flex:0 0 44%;scroll-snap-align:start}
+.cols .tiles2{grid-template-columns:repeat(2,1fr)}
+#storeList{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:8px}#storeView .store-card{min-height:70px;padding-right:14px}#storeView .store-card::after{display:none}
+#storeTabs{flex-wrap:nowrap!important;overflow-x:auto}#storeTabs .file-chip{flex:none}
+#chatView:not([hidden]){border:0;background:none;padding:0}}
+@media(min-width:721px){#storeView .store-card{padding-right:66px;padding-left:58px}#storeView .store-card::after{width:54px}#storeView .store-card::before{left:11px;width:36px}}

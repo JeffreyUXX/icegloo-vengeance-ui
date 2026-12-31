@@ -42,6 +42,7 @@
     byId("storeStatus").textContent = shown.length ? "" : "Aún no hay publicaciones aquí.";
     const card = (item) => {
       const node = element("article", "store-card");
+      node.dataset.i = String(item.title || "I")[0].toUpperCase();
       if (item.images?.[0]) {
         const icon = element("img", "app-icon");
         icon.alt = "";
@@ -69,6 +70,7 @@
     const demo = !items.length && !query && tab !== "mine";
     const sample = (title, tags) => {
       const node = element("article", "store-card");
+      node.dataset.i = title[0];
       node.append(element("span", "tag demo", "Demo"), element("h3", "", title), element("small", "", tags));
       return node;
     };

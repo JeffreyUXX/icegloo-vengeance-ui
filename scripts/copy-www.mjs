@@ -11,6 +11,7 @@ const files = [
   "live.js",
   "extras.js",
   "pages.js",
+  "polish.js",
   "styles.css",
   "app.js",
   "ice-code.js",
