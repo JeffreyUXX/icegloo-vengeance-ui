@@ -17,6 +17,7 @@
 
   // Al publicar cambios se añade una versión arriba.
   const NEWS = [
+    ["1.1", "30 dic 2026", ["La terminal ya no aísla por defecto (se activa con --aislar).", "Las IA pueden dejar servidores encendidos y apagarlos, con tu permiso.", "Sin límite de 2 minutos."]],
     ["1.0", "30 dic 2026", ["Cuentas de administración protegidas."]],
     ["0.9", "30 dic 2026", ["Secciones nuevas: Biblioteca, Grupos, Novedades y Cuenta.", "Nombre de usuario y foto de perfil.", "Cambio de correo y de clave."]],
     ["0.8", "30 dic 2026", ["Conectores rediseñado, con atajos para conectar cada IA y la terminal."]],
