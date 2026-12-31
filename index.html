@@ -34,6 +34,7 @@
   <script defer src="secciones.js"></script>
   <script defer src="grupos.js"></script>
   <script defer src="admin.js"></script>
+  <script defer src="apk.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
   <link rel="stylesheet" href="vendor/landing.css">
@@ -47,7 +48,7 @@
   <div class="shell">
     <main class="main-grid">
       <section class="intro" aria-labelledby="intro-title">
-        <header class="lp-top"><a href="./"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a><span class="pill">v2.4.0 · Vengeance Edition</span>
+        <header class="lp-top"><a href="./"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a><span class="pill">v2.5.0 · Vengeance Edition</span>
           <nav><button type="button" data-go>Studio</button><button type="button" data-go>Store</button><button type="button" data-go>Conectores</button><button type="button" data-go>Docs</button></nav></header>
         <div class="lp-hero">
           <h1 id="intro-title"><span>De la idea al proyecto.</span><span class="accent">Todo en tu IceGloo.</span></h1>
@@ -181,6 +182,7 @@
       <button type="button" data-view="studio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Studio</button>
       <button type="button" data-view="groups"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M3 19c0-6 10-6 10 0M15 14c4 0 6 2 6 5"/></svg>Grupos</button>
       <button type="button" data-view="chat"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat IA</button>
+      <button type="button" data-view="termux"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 19h8"/></svg>Terminal Termux</button>
       <button type="button" data-view="mcp"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></svg>Conectores</button>
       <button type="button" data-view="team"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
       <button type="button" id="collabButton"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
@@ -194,7 +196,7 @@
       <button type="button" data-view="admin" id="adminNav" hidden><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>Administración</button>
       <button type="button" id="navUser"><span class="avatar" id="navAvatar"></span><span><b id="navName"></b><small id="navMail"></small></span></button>
     </nav>
-    <nav class="bottombar" aria-label="Barra inferior"><button type="button" data-view="inicio"><b>⌂</b>Inicio</button><button type="button" data-view="store"><b>▦</b>Store</button><button type="button" data-view="studio"><b>‹/›</b>Studio</button><button type="button" data-view="chat"><b>◌</b>Chat IA</button><button type="button" id="moreButton"><b>☰</b>Más</button></nav>
+    <nav class="bottombar" aria-label="Barra inferior"><button type="button" data-view="inicio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Inicio</button><button type="button" data-view="termux"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"/></svg>Termux</button><button type="button" data-view="groups"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 100-6 3 3 0 000 6zM17 11a3 3 0 100-6M3 20c0-7 12-7 12 0M16 14c4 0 5 2 5 6"/></svg>Grupos</button></nav>
     <main class="content">
       <div class="title-row">
         <h1 id="viewTitle">Store</h1>
@@ -204,6 +206,7 @@
       <section id="historyView" class="view" hidden></section>
       <section id="teamView" class="view" hidden></section>
       <section id="plansView" class="view" hidden></section>
+      <section id="termuxView" class="view" hidden></section>
       <section id="inicioView" class="view" hidden></section>
 <section id="storeView" class="view">
         <div class="store-hero"><div><h2>IceGloo Store</h2><p>Explora, gestiona y despliega tus aplicaciones, juegos y APKs en un solo lugar.</p></div>
@@ -226,6 +229,7 @@
           <h2>Studio Editor</h2>
           <button id="teamPill" class="team-pill" type="button" hidden></button>
           <button id="publishButton" class="btn btn--main" type="button">⇪ Publicar</button>
+          <button id="apkButton" class="btn" type="button">📱 APK</button>
           <button id="teamButton" class="btn desk" type="button">👤+ Invitar</button>
           <select id="projectSelect" class="input" aria-label="Proyecto"></select>
           <details id="projectMenu" class="menu">
@@ -490,6 +494,19 @@
     </form>
   </div>
 
+  <div id="apkDialog" class="overlay" hidden>
+    <form id="apkForm" class="box" novalidate>
+      <h2>Crear APK</h2>
+      <label>Nombre de la app<input id="apkName" class="input" type="text" maxlength="30"></label>
+      <label>Icono (PNG cuadrado, máximo 500 KB)<input id="apkIcon" class="input" type="file" accept="image/png"></label>
+      <p class="muted">Puedes crear 2 APK cada 3 días. No pongas claves secretas: cualquiera que tenga el APK puede ver sus archivos.</p>
+      <p id="apkStatus" class="muted" role="status"></p>
+      <button id="apkSubmit" class="btn btn--main" type="submit">Compilar</button>
+      <button id="apkClose" class="btn" type="button">Cerrar</button>
+      <ul id="apkList" class="tool-list"></ul>
+    </form>
+  </div>
+
   <div id="player" hidden>
     <div id="playerHost"></div>
     <button id="closePlayerButton" type="button" aria-label="Volver">←</button>
@@ -512,6 +529,7 @@
   </div>
   <script defer src="vendor/landing.js"></script>
   <script defer src="vendor/inicio.js"></script>
+  <script defer src="termux.js"></script>
   <script defer src="pages.js"></script>
   <script defer src="extras.js"></script>
   <script defer src="polish.js"></script>

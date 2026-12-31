@@ -5,6 +5,15 @@
   const make = (tag, className, html) => Object.assign(document.createElement(tag), { className, innerHTML: html || "" });
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
+  const actions = document.querySelector("#app .apptop-actions");
+  if (actions) {
+    const menu = make("button", "", "☰ Menú");
+    menu.id = "menuTop";
+    menu.type = "button";
+    menu.onclick = (event) => { event.stopPropagation(); byId("menuButton").click(); };
+    actions.prepend(menu);
+  }
+
   const settings = byId("settingsView");
   if (settings) {
     const profile = make("section", "pf", '<span class="pf-face"></span><div><strong></strong><small></small><span class="tag">Sesión de Supabase Auth</span></div><button type="button" class="btn">Cambiar foto</button>');

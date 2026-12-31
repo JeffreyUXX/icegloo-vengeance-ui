@@ -175,15 +175,15 @@
   }
 
   // Con proyecto publica una página; sin proyecto publica un archivo .apk.
-  async function publishDialog({ project = null, entry = null } = {}) {
-    draft = { project, entry, existing: null };
+  async function publishDialog({ project = null, entry = null, file = null } = {}) {
+    draft = { project, entry, file, existing: null };
     byId("publishForm").reset();
     byId("publishError").textContent = "";
     byId("publishTitle").textContent = project ? "Publicar página" : "Publicar APK";
-    byId("apkField").hidden = Boolean(project);
+    byId("apkField").hidden = Boolean(project || file);
     byId("pageOptions").hidden = !project;
     byId("publishCategory").closest("label").hidden = !project;
-    byId("publishName").value = project ? project.name.slice(0, 60) : "";
+    byId("publishName").value = project ? project.name.slice(0, 60) : file ? file.name.replace(/\.apk$/i, "") : "";
     byId("unpublishButton").hidden = true;
     byId("publishDialog").hidden = false;
     if (!project) return;
@@ -205,7 +205,7 @@
     event.preventDefault();
     const { project, entry, existing } = draft;
     const title = byId("publishName").value.trim();
-    const apk = byId("apkInput").files[0];
+    const apk = draft.file || byId("apkInput").files[0];
     const fail = (text) => { byId("publishError").textContent = text; };
     if (!title) return fail("Escribe un nombre.");
     if (!project && !/\.apk$/i.test(apk?.name || "")) return fail("Elige un archivo .apk.");
