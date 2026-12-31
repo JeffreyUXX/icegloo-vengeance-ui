@@ -5,8 +5,8 @@
   const LABELS = { web: "Página", juego: "Juego", apk: "APK" };
   let items = [];
   let draft = null;
-  let tab = "web";
-  try { tab = localStorage.getItem("icegloo-store-tab") || "web"; } catch {}
+  let tab = "all";
+  try { tab = localStorage.getItem("icegloo-store-tab") || "all"; } catch {}
 
   const client = () => window.iceClient;
   const fileUrl = (path) => client().storage.from("store").getPublicUrl(path).data.publicUrl;
@@ -36,23 +36,23 @@
     const query = byId("storeSearch").value.trim().toLowerCase();
     const me = window.IceCode?.user?.id;
     const shown = items.filter((item) =>
-      (tab === "mine" ? item.owner_id === me : item.category === tab) &&
+      (tab === "all" || (tab === "mine" ? item.owner_id === me : item.category === tab)) &&
       (item.title + " " + item.description).toLowerCase().includes(query));
     for (const chip of byId("storeTabs").children) chip.classList.toggle("is-active", chip.dataset.tab === tab);
-    byId("uploadApkButton").hidden = tab !== "apk" && tab !== "mine";
     byId("storeStatus").textContent = shown.length ? "" : "Aún no hay publicaciones aquí.";
-    byId("storeList").replaceChildren(...shown.map((item) => {
-      const card = element("article", "store-card");
+    const card = (item) => {
+      const node = element("article", "store-card");
+      node.dataset.i = String(item.title || "I")[0].toUpperCase();
       if (item.images?.[0]) {
         const icon = element("img", "app-icon");
         icon.alt = "";
         icon.src = fileUrl(item.images[0]);
-        card.append(icon);
+        node.append(icon);
       }
-      card.append(element("span", "tag", LABELS[item.category] || item.category), element("h3", "", item.title));
-      if (item.version) card.append(element("small", "", "Versión " + item.version + " · "));
-      if (item.description) card.append(element("p", "", item.description));
-      card.append(element("small", "", `★ ${item.rating} (${item.votes}) · ${item.downloads} usos`));
+      node.append(element("span", "tag", LABELS[item.category] || item.category), element("h3", "", item.title));
+      if (item.version) node.append(element("small", "", "Versión " + item.version + " · "));
+      if (item.description) node.append(element("p", "", item.description));
+      node.append(element("small", "", `★ ${item.rating} (${item.votes}) · ${item.downloads} usos`));
       const actions = element("div", "row");
       actions.append(button(item.category === "apk" ? "Descargar" : "Abrir", "btn btn--main", () => use(item)));
       if (item.category !== "apk") actions.append(button("Compartir", "btn", () => share(item)));
@@ -63,8 +63,25 @@
       stars.addEventListener("change", () => rate(item, Number(stars.value)));
       actions.append(stars);
       if (item.owner_id === me) actions.append(button("Despublicar", "btn btn--danger", () => unpublish(item)));
-      card.append(actions);
-      return card;
+      node.append(actions);
+      return node;
+    };
+    const SECTIONS = [["web", "Páginas Web & WebApps"], ["juego", "Juegos / WebGL"], ["apk", "APKs / Android Builds"]];
+    const demo = !items.length && !query && tab !== "mine";
+    const sample = (title, tags) => {
+      const node = element("article", "store-card");
+      node.dataset.i = title[0];
+      node.append(element("span", "tag demo", "Demo"), element("h3", "", title), element("small", "", tags));
+      return node;
+    };
+    const SAMPLES = { web: [["IceGloo Landing Page v2.4", "Producción · Next.js"], ["Vengeance Analytics Dashboard", "Vengeance UI · React"], ["E-Commerce Suite", "Tailwind"]],
+      juego: [["Retro Glacio Arcade", "Unity WebGL · 3D"], ["Cyber Ice Runner", "Phaser · 2D"], ["Frost Chess AI", "WebGL"]],
+      apk: [["IceGloo Mobile Client v1.2.0", "Android APK"], ["Studio Assistant App", "APK Build · Beta"]] };
+    if (demo) byId("storeStatus").textContent = "Aún no hay publicaciones. Estas son de ejemplo.";
+    byId("storeList").replaceChildren(...SECTIONS.flatMap(([key, label]) => {
+      const cards = demo ? (tab === "all" || tab === key ? SAMPLES[key].map((x) => sample(...x)) : []) : shown.filter((item) => item.category === key).map(card);
+      if (!cards.length) return [];
+      return [element("h3", "store-section", label), ...cards];
     }));
   }
 
@@ -268,5 +285,5 @@
   window.addEventListener("hashchange", openFromHash);
   window.addEventListener("popstate", hideViewer);
 
-  window.IceStore = { load, publishDialog, openFromHash, runPreview };
+  window.IceStore = { load, publishDialog, openFromHash, runPreview, open: use };
 })();

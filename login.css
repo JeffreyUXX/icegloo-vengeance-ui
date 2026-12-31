@@ -1,0 +1,35 @@
+/* Portada + acceso (referencia: pantalla de login) */
+body{background:#0b0d10}.ambient,.site-footer{display:none}
+.shell{max-width:none;width:100%;margin:0;padding:0;min-height:100vh;color:#f3f6fc}
+.shell .main-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;max-width:none;width:100%;margin:0;padding:0;min-height:100vh;align-items:stretch}
+.shell .intro{display:flex;flex-direction:column;align-items:center;min-width:0;height:100vh;overflow:hidden;padding:0;border-right:1px solid #1d5873;background:linear-gradient(#ffffff0a 1px,#0000 1px) 0 0/34px 34px,linear-gradient(90deg,#ffffff0a 1px,#0000 1px) 0 0/34px 34px,#0b0d10}
+.lp-top{display:flex;align-items:center;gap:14px;width:100%;padding:22px clamp(16px,5vw,66px);border-bottom:1px solid #ffffff14;box-sizing:border-box}
+.lp-top img{width:112px;display:block}.lp-top nav{display:flex;gap:6px;margin-left:auto}
+.pill,.lp-top nav button{border:1px solid #ffffff1f;border-radius:99px;padding:4px 9px;font:12px Inter,system-ui,sans-serif;background:#ffffff08;color:#aeb8c6;white-space:nowrap}
+.lp-hero{text-align:center;padding:clamp(28px,12vh,106px) 24px 28px;max-width:560px}
+.shell #intro-title{font-size:clamp(30px,3.6vw,48px);line-height:1.05;letter-spacing:-.03em;margin:0 0 20px}
+#intro-title span{display:block;color:#fff}#intro-title .accent{color:#38bdf8}
+.shell .lp-hero p{color:#9aa4b2;font-size:16px;line-height:1.45;margin:0 auto 24px}
+.lp-cta{display:flex;justify-content:center;gap:14px}#lp-start{width:176px}
+.ghost{border:1px solid #ffffff24;border-radius:8px;background:#ffffff08;color:#fff;padding:0 22px;height:40px}
+.vui{display:block}.vui button{width:100%;border-radius:8px;background:#38bdf8;box-shadow:0 0 22px #38bdf855;font-weight:600;cursor:pointer}
+.shell .vui-original{display:none}
+.lp-mock{flex:1;width:80%;min-height:260px;display:grid;grid-template:32px 1fr/22% 1fr 24%;border:1px solid #ffffff24;border-radius:10px 10px 0 0;background:#111419;overflow:hidden}
+.m-bar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff14}.m-bar img{width:64px}
+.lp-mock i,.lp-mock u,.lp-mock b{display:block;height:8px;border-radius:4px;background:#ffffff17;margin-bottom:10px}
+.m-files,.m-main,.m-chat{padding:12px;border-right:1px solid #ffffff14}.m-main div{display:flex;gap:8px}.m-main b{flex:1;height:42px}.m-main b:first-child{border:1px solid #38bdf8}.m-main u{height:18px}.m-chat i{height:30px}
+.shell .auth-card{align-self:center;justify-self:center;width:min(406px,calc(100% - 32px));box-sizing:border-box;margin:24px 0;padding:30px 26px 0;border:1px solid #ffffff1f;border-radius:14px;background:#14171c;box-shadow:0 0 90px #38bdf81f}
+.shell .card-topline,.shell .card-bottom,.shell .auth-tabs,.shell .field-icon{display:none}
+.lp-brand{display:grid;justify-items:center;gap:14px;margin-bottom:14px}.lp-brand img{width:62px}.lp-brand .pill{color:#38bdf8;border-color:#38bdf855;background:#38bdf814;font-weight:700}
+.shell .auth-heading{text-align:center}.shell .auth-heading h2{font-size:24px}
+.shell #authPanel{display:flex;flex-direction:column}.shell #authPanel[hidden]{display:none}
+.auth-heading{order:0}#googleOAuthButton{order:1}#oauthDivider{order:2}.auth-form{order:3}.lp-row{order:4}#authStatus{order:5}.auth-privacy{order:6}
+.shell .input-wrap input{padding-left:12px;background:#0e1115;border-radius:8px}
+.lp-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:#9aa4b2;margin-top:16px}.lp-row button{background:none;border:0;padding:0;color:#38bdf8;cursor:pointer;font:inherit}
+.shell .auth-privacy{justify-content:center;text-align:center;border-top:1px solid #ffffff14;margin:20px -26px 0;padding:18px;font-size:11px}
+@media(max-width:860px){.shell .main-grid{grid-template-columns:1fr}.shell .auth-card{order:-1}.shell .intro{height:auto;border:0}.lp-mock,.lp-top nav{display:none}.lp-hero{padding:28px 20px}}
+.shell .intro{max-width:none;width:100%;justify-self:stretch}
+#intro-title .accent,#intro-title .accent *{color:#38bdf8!important}
+.shell .google-button{background:#1a1e24;color:#f3f6fc;border:1px solid #ffffff24;box-shadow:none;border-radius:8px}
+.shell .label-row .text-link{color:#38bdf8}.shell #oauthDivider span{text-transform:none;letter-spacing:0;font-size:12px}
+@media(min-width:861px) and (max-width:1100px){.lp-top nav{display:none}}

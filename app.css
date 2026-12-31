@@ -125,7 +125,6 @@ body[data-view="studio"] .title-row, body[data-view="chat"] .title-row { display
 .bubble { max-width: 85%; padding: 9px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble--user { align-self: flex-end; background: #8b3fd6; color: #fff; }
 .bubble--assistant { align-self: flex-start; border: 1px solid var(--line); }
-#linkBox, #agentBox { margin-bottom: 14px; }
 #mcpForm { display: grid; gap: 10px; margin-bottom: 14px; }
 #mcpForm label { display: grid; gap: 5px; }
 #mcpState { display: inline-block; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); }
@@ -167,3 +166,61 @@ body[data-view="studio"] .title-row, body[data-view="chat"] .title-row { display
 #agentForm, #agentForm label { display: flex; flex-direction: column; gap: 6px; }
 #agentForm label.check { flex-direction: row; }
 #historyList li { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+
+/* Conectores */
+#mcpView:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 1100px; }
+@media (min-width: 1000px) { #mcpView:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .con-wide { grid-column: 1 / -1; } }
+#mcpView .box h2 { margin: 0 0 6px; font-size: 1.1rem; }
+#mcpView .box h3 { margin: 16px 0 8px; font-size: .95rem; }
+#mcpView .box > .muted, #agentForm .muted { margin: 0 0 12px; font-size: .85rem; }
+.con-url { display: flex; gap: 8px; }
+.con-url .input { flex: 1; min-width: 0; }
+.app-grid, .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.app-card, .agent-card, .tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); overflow-wrap: anywhere; }
+.app-card > .logo, .agent-card > .logo { grid-row: 1 / span 3; }
+.app-card > strong, .app-card > small, .agent-card > strong, .agent-card > small { grid-column: 2; }
+.app-card > small, .agent-card > small { color: var(--muted); }
+.app-card > .btn, .agent-card > .btn { grid-column: 3; grid-row: 1 / span 3; min-height: 34px; }
+.agent-card { margin-bottom: 10px; border-top: 1px solid var(--line); }
+.agent-card > small.error { color: #e8607a; }
+.logo { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #8b3fd6; color: #fff; font-weight: 800; font-size: .95rem; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tile { grid-template-columns: auto minmax(0, 1fr); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s; }
+.tile:hover, .tile[aria-expanded="true"] { border-color: #9b4be0; }
+.tile[aria-expanded="true"] { background: rgba(155, 75, 224, .18); }
+.tile small { display: block; color: var(--muted); font-size: .75rem; }
+.guide { margin-top: 12px; padding: 14px; border: 1px solid #9b4be0; border-radius: 12px; }
+.guide h3 { margin-top: 0 !important; }
+.steps { display: grid; gap: 10px; margin: 0 0 12px; padding-left: 22px; }
+.steps li::marker { color: #9b4be0; font-weight: 700; }
+.code { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 6px 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.code code { flex: 1; min-width: 0; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code .btn { min-height: 30px; padding: 3px 10px; font-size: .8rem; }
+.guide a.btn { text-decoration: none; }
+.commands dt { margin-top: 10px; }
+.commands dd { margin: 0; }
+#termBox summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+.key-link { color: #b97cf0; font-size: .85rem; }
+.saved-list { display: grid; gap: 10px; }
+.saved-list .store-card { padding: 12px; background: var(--field); }
+
+/* Biblioteca, Grupos, Novedades y Cuenta */
+#libraryView h2, #groupDetail h2 { margin: 6px 0 10px; font-size: 1.1rem; }
+#libraryView .store-grid { margin-bottom: 18px; }
+#groupsView .box, #accountView .box, #newsView .box { max-width: 720px; margin-bottom: 14px; }
+#groupsView h2, #groupsView h3, #accountView h2, #accountView h3, #newsView h2 { margin: 0 0 8px; }
+#groupForm, #accountView form, #groupForm label { display: flex; flex-direction: column; gap: 8px; }
+#accountView form .btn { align-self: flex-start; justify-content: center; }
+.plain-list { margin: 0 0 10px; padding: 0; list-style: none; }
+.plain-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.plain-list li > span:not(.avatar) { flex: 1; min-width: 0; }
+.plain-list .btn { min-height: 34px; padding: 4px 10px; }
+#groupMessages { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; margin-bottom: 10px; }
+.avatar { overflow: hidden; flex: 0 0 auto; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar--big { width: 72px; height: 72px; font-size: 1.8rem; }
+.account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; overflow-wrap: anywhere; }
+.account-head .row { margin: 0; }
+.account-head p { margin: 0; white-space: pre-line; }
+#newsView ul { margin: 0; padding-left: 20px; }
+#newsView li { margin-bottom: 4px; }

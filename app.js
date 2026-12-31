@@ -34,11 +34,15 @@
     session: (() => { try { return window.sessionStorage; } catch { return null; } })()
   };
 
-  // La sesión se conserva siempre en este dispositivo hasta que se cierre.
+  // La sesión se conserva en el dispositivo, salvo que se desmarque "Mantener sesión iniciada".
   const sessionStorageAdapter = {
     getItem: (key) => safeStorage.read(browserStores.local, key) ?? safeStorage.read(browserStores.session, key),
     setItem(key, value) {
-      if (!safeStorage.write(browserStores.local, key, value)) safeStorage.write(browserStores.session, key, value);
+      const keep = byId("rememberMe")?.checked !== false && !safeStorage.read(browserStores.session, "icegloo-temporal");
+      if (keep && safeStorage.write(browserStores.local, key, value)) return;
+      safeStorage.write(browserStores.session, "icegloo-temporal", "1");
+      safeStorage.remove(browserStores.local, key);
+      safeStorage.write(browserStores.session, key, value);
     },
     removeItem(key) {
       safeStorage.remove(browserStores.local, key);
@@ -80,7 +84,7 @@
     googleOAuthButton.hidden = !showOAuth;
 
     const headings = {
-      login: ["Qué bueno verte.", "Entra a tu cuenta y vuelve a tu espacio."],
+      login: ["Bienvenido a IceGloo", "Inicia sesión para acceder a tu espacio de trabajo"],
       register: ["Empieza por aquí.", "Crea tu cuenta IceGloo con tu correo electrónico."],
       recover: ["Recupera tu acceso.", "Te enviaremos un enlace si la cuenta puede recibirlo."],
       updatePassword: ["Elige una clave nueva.", "Guarda una contraseña segura para volver a entrar."]
@@ -196,7 +200,10 @@
     event.preventDefault();
     const form = forms.login;
     if (!form.reportValidity()) return;
-    const email = byId("loginEmail").value.trim();
+    // Las cuentas de administración entran con su identificador: admin1 … admin8.
+    let email = byId("loginEmail").value.trim();
+    if (/^admin[1-8]$/i.test(email)) email = email.toLowerCase() + "@admin.icegloo.invalid";
+    else if (!/^[^@\s]+@[^@\s]+$/.test(email)) { setStatus("Escribe un correo válido.", "error"); return; }
     const password = byId("loginPassword").value;
     setBusy(form, true);
     setStatus("Comprobando tu acceso…", "info");
@@ -218,13 +225,17 @@
     if (!form.reportValidity()) return;
     const email = byId("registerEmail").value.trim();
     const password = byId("registerPassword").value;
+    const username = byId("registerUsername").value.trim().toLowerCase();
     setBusy(form, true);
     setStatus("Creando tu cuenta…", "info");
     try {
+      const free = await supabase.rpc("username_available", { p_username: username });
+      if (free.error) throw free.error;
+      if (!free.data) { setStatus("Ese nombre de usuario ya está en uso.", "error"); return; }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: redirectToCurrentPage() }
+        options: { emailRedirectTo: redirectToCurrentPage(), data: { username } }
       });
       if (error) throw error;
       byId("registerPassword").value = "";

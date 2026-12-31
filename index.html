@@ -8,15 +8,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob:; style-src-attr 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob:; connect-src 'self' https://ptwlwzbhjwdrreeyiisu.supabase.co https://uwqmmnlxapcxejtnnhzs.supabase.co wss://uwqmmnlxapcxejtnnhzs.supabase.co; frame-src 'self' blob:; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; manifest-src 'self'; worker-src 'self' blob:">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icegloo-icon-192.png">
   <link rel="apple-touch-icon" href="assets/icegloo-icon-192.png">
-  <link rel="icon" type="image/svg+xml" href="assets/icegloo-mark.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/theme/material-darker.min.css">
   <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="design.css">
-  <link rel="stylesheet" href="vendor/vengeance.css">
-  <link rel="stylesheet" href="experience.css">
   <title>IceGloo — Tu espacio empieza aquí</title>
   <script defer src="vendor/supabase.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/codemirror.min.js"></script>
@@ -31,100 +27,45 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.20/mode/markdown/markdown.min.js"></script>
   <script defer src="config.js"></script>
   <script defer src="sandbox.js"></script>
+  <script defer src="live.js"></script>
   <script defer src="store.js"></script>
+  <script defer src="conectores.js"></script>
   <script defer src="mcp.js"></script>
+  <script defer src="secciones.js"></script>
+  <script defer src="grupos.js"></script>
+  <script defer src="admin.js"></script>
   <script defer src="ice-code.js"></script>
   <script defer src="app.js"></script>
-  <script defer src="design.js"></script>
-  <script defer src="vendor/vengeance.js"></script>
-  <script defer src="experience.js"></script>
+  <link rel="stylesheet" href="vendor/landing.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
 <body>
   <div class="ambient ambient--one" aria-hidden="true"></div>
   <div class="ambient ambient--two" aria-hidden="true"></div>
 
-  <div class="shell" id="inicio">
-    <header class="topbar">
-      <a class="brand" href="#inicio" aria-label="IceGloo, inicio"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a>
-      <nav class="public-nav" aria-label="Navegación principal">
-        <a href="#inicio">Inicio</a><a href="#como-funciona">Herramientas</a><a href="#por-que">Por qué IceGloo</a>
-      </nav>
-      <div class="top-actions">
-        <button class="search-trigger" type="button" data-search-open aria-label="Buscar"><span aria-hidden="true">⌕</span><kbd>Ctrl K</kbd></button>
-        <button class="quiet-action" type="button" data-open-auth="login">Iniciar sesión</button>
-        <button class="liquid-action" type="button" data-open-auth="register">Crear cuenta <span aria-hidden="true">↗</span></button>
-      </div>
-    </header>
-    <main id="publicLanding" class="landing">
-      <section class="landing-hero" aria-labelledby="landing-title">
-        <div class="hero-kicker"><span class="live-dot"></span> ICEGLOO WORKSPACE <span class="kicker-divider"></span> CREAR · ORGANIZAR · COLABORAR</div>
-        <h1 id="landing-title">De la idea al proyecto.<br><span>Todo en tu IceGloo.</span></h1>
-        <p>Un espacio para crear sitios con Ice Code, organizar tus proyectos y trabajar con herramientas de IA desde una misma interfaz.</p>
-        <div class="hero-actions">
-          <button class="liquid-action" type="button" data-open-auth="register">Crear cuenta <span aria-hidden="true">↗</span></button>
-          <a class="quiet-action" href="#como-funciona">Explorar IceGloo <span aria-hidden="true">↓</span></a>
+  <div class="shell">
+    <main class="main-grid">
+      <section class="intro" aria-labelledby="intro-title">
+        <header class="lp-top"><a href="./"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"></a><span class="pill">v2.4.0 · Vengeance Edition</span>
+          <nav><button type="button" data-go>Studio</button><button type="button" data-go>Store</button><button type="button" data-go>Conectores</button><button type="button" data-go>Docs</button></nav></header>
+        <div class="lp-hero">
+          <h1 id="intro-title"><span>De la idea al proyecto.</span><span class="accent">Todo en tu IceGloo.</span></h1>
+          <p>La plataforma corporativa todo-en-uno para creadores, agencias y equipos de desarrollo. Construye, conecta y publica con IA.</p>
+          <div class="lp-cta"><span id="lp-start"><button type="button" data-mode="register">Comenzar gratis →</button></span><button type="button" class="ghost" data-go>Ver demo</button></div>
         </div>
+        <div class="lp-mock" aria-hidden="true"><div class="m-bar"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"><i></i></div>
+          <div class="m-files"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="m-main"><i></i><i></i><div><b></b><b></b><b></b></div><u></u><u></u><u></u></div><div class="m-chat"><i></i><i></i><i></i></div></div>
       </section>
 
-      <section class="welcome-guide" aria-labelledby="guideTitle"><div><span class="section-label">GUÍA DE BIENVENIDA</span><h2 id="guideTitle">Conoce tu espacio.</h2><p>IceGloo reúne tus proyectos, la edición y las conversaciones del equipo. Empieza por conocer las herramientas y elige cómo trabajar.</p></div><div class="guide-steps"><article><b>01</b><h3>Explora</h3><p>Descubre proyectos y herramientas en Store.</p></article><article><b>02</b><h3>Crea</h3><p>Organiza archivos y revisa tu sitio en Studio.</p></article><article><b>03</b><h3>Colabora</h3><p>Usa Chat y las tareas de tu proyecto.</p></article></div></section>
-      <section class="preview-frame" aria-label="Vista previa interactiva de IceGloo">
-        <div class="preview-chrome"><span class="window-dots" aria-hidden="true">● ● ●</span><span>IceGloo / Workspace</span><span class="preview-badge">VISTA PREVIA</span></div>
-        <div class="preview-body">
-          <div class="preview-sidebar">
-            <img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo" class="preview-logo">
-            <div class="preview-nav" role="group" aria-label="Cambiar vista previa">
-              <button type="button" data-preview="store" class="selected" aria-pressed="true">▦ <span>Store</span></button>
-              <button type="button" data-preview="studio" aria-pressed="false">⌘ <span>Studio</span></button>
-              <button type="button" data-preview="chat" aria-pressed="false">◉ <span>Chat</span></button>
-            </div>
-          </div>
-          <div class="preview-content">
-            <div class="preview-toolbar"><span>Workspace / <b id="previewCrumb">Store</b></span><span class="preview-avatar">IG</span></div>
-            <div id="previewDisplay" class="preview-display">
-              <div class="preview-heading"><div><small>EXPLORAR</small><h2 id="previewTitle">Store</h2></div><span class="preview-search">⌕ &nbsp; Buscar proyectos</span></div>
-              <div id="previewCards" class="preview-cards">
-                <div class="demo-card"><div class="demo-art art-one"><span>▤</span></div><strong>Landing page</strong><small>Web · Ejemplo</small></div>
-                <div class="demo-card"><div class="demo-art art-two"><span>◈</span></div><strong>Portfolio</strong><small>Web · Ejemplo</small></div>
-                <div class="demo-card"><div class="demo-art art-three"><span>✳</span></div><strong>Mini juego</strong><small>Juego · Ejemplo</small></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="como-funciona" class="landing-section">
-        <div class="section-heading"><span class="section-label">01 / EL ESPACIO</span><h2>Una mesa de trabajo para tus ideas.</h2><p>Los proyectos suelen quedar repartidos entre editores, archivos y conversaciones. IceGloo reúne esas piezas para que puedas avanzar desde un mismo lugar.</p></div>
-        <div class="tool-explorer"><div class="tool-tabs" role="group" aria-label="Herramientas de IceGloo"></div><article class="tool-stage" aria-live="polite"><div class="tool-visual" aria-hidden="true"><div class="tool-window"><div class="tool-window-bar">● ● ●</div><div class="tool-window-body"></div></div></div><div class="tool-copy"><span class="section-label" id="toolLabel"></span><h3 id="toolTitle"></h3><p id="toolDescription"></p><button type="button" class="quiet-action" id="toolGuide">Ver guía de uso ↗</button></div></article></div>
-      </section>
-
-      <section id="por-que" class="landing-section">
-        <div class="section-heading"><span class="section-label">02 / POR QUÉ ICEGLOO</span><h2>De una idea a una vista previa.</h2><p>Una forma directa de crear, revisar y organizar tu trabajo digital.</p></div>
-        <div class="reason-grid">
-          <article><span class="bento-icon">01</span><h3>Crea</h3><p>Abre un proyecto en Studio y añade los archivos que necesites.</p></article>
-          <article><span class="bento-icon">02</span><h3>Revisa</h3><p>Ejecuta tu proyecto y comprueba cómo se ve en la vista previa.</p></article>
-          <article><span class="bento-icon">03</span><h3>Colabora</h3><p>Organiza tareas y conversa con los agentes que conectes a tu espacio.</p></article>
-        </div>
-        <div class="workflow-example">
-          <span class="section-label">EJEMPLO DE FLUJO</span>
-          <p id="workflowQuote">“Creo una página en Studio, reviso la vista previa y anoto los cambios pendientes en el chat del equipo.”</p>
-          <div class="voice-controls"><span class="example-credit" id="workflowCredit">Escenario ilustrativo · Creador</span><button type="button" class="quiet-action" id="playExample">▷ Escuchar</button><button type="button" class="quiet-action" id="nextExample">Siguiente →</button></div>
-          <span class="example-credit" id="voiceStatus" role="status"></span>
-        </div>
-      </section>
-
-      <section class="landing-cta"><h2>Tu próximo proyecto empieza aquí.</h2><button class="liquid-action" type="button" data-open-auth="register">Crear cuenta <span aria-hidden="true">↗</span></button></section>
-    </main>
-
-    <dialog id="accessDialog" class="access-dialog" aria-label="Acceso a IceGloo">
-      <button class="dialog-close" type="button" data-close-access aria-label="Cerrar acceso">×</button>
-      <aside class="access-intro"><span class="section-label">ICEGLOO / GUÍA</span><h2>Tu espacio de trabajo.</h2><p>Un lugar para crear sitios, organizar proyectos y colaborar con tu equipo.</p><ol><li><b>01 · Crea</b><span>Abre Studio y organiza tus archivos.</span></li><li><b>02 · Explora</b><span>Encuentra proyectos en Store.</span></li><li><b>03 · Colabora</b><span>Reúne tareas y conversaciones en Chat.</span></li></ol><p class="intro-note">Tras entrar encontrarás la biblioteca de ayuda y los planes de demostración.</p></aside>
       <section class="auth-card" aria-label="Acceso a IceGloo">
         <div class="card-topline"><span class="card-kicker">BIENVENIDO A ICEGLOO</span><span class="lock-label"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="7" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5.2 7V4.9a2.8 2.8 0 0 1 5.6 0V7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> CONEXIÓN SEGURA</span></div>
 
+        <div class="lp-brand"><img src="assets/icegloo-mark.svg" alt=""><span class="pill">ICEGLOO AUTH</span></div>
         <div id="authPanel">
           <div class="auth-heading">
-            <h2 id="authTitle">Qué bueno verte.</h2>
-            <p id="authSubtitle">Entra a tu cuenta y vuelve a tu espacio.</p>
+            <h2 id="authTitle">Bienvenido a IceGloo</h2>
+            <p id="authSubtitle">Inicia sesión para acceder a tu espacio de trabajo</p>
           </div>
 
           <div class="auth-tabs" aria-label="Tipo de acceso">
@@ -134,14 +75,14 @@
 
           <form id="loginForm" class="auth-form" novalidate>
             <div class="field">
-              <label for="loginEmail">Correo electrónico</label>
+              <label for="loginEmail">Correo o cuenta</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="loginEmail" name="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="nombre@empresa.com o usuario" required maxlength="254">
               </div>
             </div>
             <div class="field">
-              <div class="label-row"><label for="loginPassword">Contraseña</label><button class="text-link" type="button" data-mode="recover">¿La olvidaste?</button></div>
+              <div class="label-row"><label for="loginPassword">Contraseña</label><button class="text-link" type="button" data-mode="recover">¿Olvidaste tu contraseña?</button></div>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7.2a4 4 0 1 1 8 0V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15" r="1.15" fill="currentColor"/></svg>
                 <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
@@ -153,10 +94,18 @@
 
           <form id="registerForm" class="auth-form" hidden novalidate>
             <div class="field">
+              <label for="registerUsername">Nombre de usuario</label>
+              <div class="input-wrap">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M5 19.5c1.4-3.4 4-5 7-5s5.600 1.600 7 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="tu_nombre" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}">
+              </div>
+              <small class="field-hint">De 3 a 20 letras, números, punto o guion bajo.</small>
+            </div>
+            <div class="field">
               <label for="registerEmail">Correo electrónico</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254">
               </div>
             </div>
             <div class="field">
@@ -176,7 +125,7 @@
               <label for="recoverEmail">Correo de tu cuenta</label>
               <div class="input-wrap">
                 <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <input id="recoverEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+                <input id="recoverEmail" name="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254">
               </div>
             </div>
             <button class="primary-button" type="submit"><span>Enviar enlace de recuperación</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -196,30 +145,27 @@
             <button class="primary-button" type="submit"><span>Guardar contraseña nueva</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </form>
 
-          <div id="oauthDivider" class="oauth-divider" role="separator"><span>O CONTINÚA CON</span></div>
+          <div id="oauthDivider" class="oauth-divider" role="separator"><span>o continuar con correo electrónico</span></div>
           <button id="googleOAuthButton" class="google-button" type="button">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2l6.3 4.9c3.7-3.4 6.4-8.4 6.4-14.7Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.4-4.8l-6.3-4.9c-1.8 1.2-4.1 2-7.1 2-5.4 0-10-3.7-11.6-8.7l-6.5 5C9.2 39.3 16 44 24 44Z"/><path fill="#FBBC05" d="M12.4 27.6a12 12 0 0 1 0-7.2l-6.5-5a20 20 0 0 0 0 17.2l6.5-5Z"/><path fill="#EA4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4 16 4 9.2 8.7 5.9 15.4l6.5 5C14 15.4 18.6 11.7 24 11.7Z"/></svg>
             <span>Continuar con Google</span>
           </button>
 
+          <div class="lp-row"><label><input type="checkbox" id="rememberMe" checked> Mantener sesión iniciada</label><span>¿No tienes cuenta? <button type="button" data-mode="register">Regístrate</button></span></div>
           <p id="authStatus" class="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
-          <p class="auth-privacy"><span class="privacy-check" aria-hidden="true">✓</span> Tu contraseña se valida con Supabase Auth; IceGloo no la almacena.</p>
+          <p class="auth-privacy">IceGloo Vengeance UI • Conexión segura con Supabase Auth</p>
         </div>
 
         <div class="card-bottom"><span>ICEGLOO <span class="bottom-slash">/</span> ACCESO</span><span>01 — TU CUENTA</span></div>
       </section>
-    </dialog>
-    <footer class="site-footer"><div class="footer-brand"><img src="assets/icegloo-wordmark-dark.svg" alt="IceGloo"><p>Un espacio para crear y colaborar.</p></div><div class="footer-links"><a href="#inicio">Inicio</a><a href="#como-funciona">Herramientas</a><a href="#por-que">Por qué IceGloo</a></div><a class="footer-social" href="https://github.com/JeffreyUXX/icegloo-vengeance-ui" target="_blank" rel="noopener noreferrer" aria-label="Repositorio en GitHub">GitHub ↗</a><small>© <span id="year"></span> IceGloo</small></footer>
+    </main>
+
+    <footer class="site-footer"><span>© <span id="year"></span> IceGloo</span><span>Un espacio nuevo empieza con un paso.</span></footer>
   </div>
-  <dialog id="searchDialog" class="search-dialog" aria-labelledby="searchTitle">
-    <div class="search-dialog-head"><strong id="searchTitle">Buscar en IceGloo</strong><button class="dialog-close" type="button" data-close-search aria-label="Cerrar búsqueda">×</button></div>
-    <input id="globalSearch" type="search" placeholder="Busca una sección…" autocomplete="off">
-    <div id="searchResults" class="search-results"></div>
-  </dialog>
   <div id="app" hidden>
     <header class="apptop">
       <span class="apptop-brand"><img src="assets/icegloo-icon-192.png" alt=""> IceGloo.</span>
-      <input id="topSearch" class="input" type="search" placeholder="Buscar en IceGloo... (Ctrl K)" aria-label="Buscar en IceGloo" readonly>
+      <input id="topSearch" class="input" type="search" placeholder="Buscar en IceGloo..." aria-label="Buscar en IceGloo">
       <div class="apptop-actions">
         <button id="themeButton" class="icon-btn desk" type="button" aria-label="Cambiar tema">☀</button>
         <button id="userButton" class="user-btn desk" type="button"><span id="userAvatar" class="avatar"></span><span id="userName"></span> ⌄</button>
@@ -229,30 +175,47 @@
       </div>
     </header>
     <nav class="nav" aria-label="Secciones">
-      <button type="button" data-view="store">Store</button>
-      <button type="button" data-view="studio">Studio</button>
-      <button type="button" data-view="chat">Chat</button>
-      <button type="button" data-view="mcp">Conectores</button>
-      <button type="button" id="collabButton">👥 Colaborar</button>
-      <button type="button" data-view="docs">Biblioteca</button>
-      <button type="button" data-view="plans">Planes</button>
-      <button type="button" data-view="settings">Ajustes</button>
+      <img class="nav-logo" src="assets/icegloo-wordmark-dark.svg" alt="IceGloo">
+      <button type="button" data-view="inicio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Inicio</button>
+      <button type="button" data-view="store"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v11H4zM3 9l2-5h14l2 5"/></svg>Store</button>
+      <button type="button" data-view="studio"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Studio</button>
+      <button type="button" data-view="groups"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M3 19c0-6 10-6 10 0M15 14c4 0 6 2 6 5"/></svg>Grupos</button>
+      <button type="button" data-view="chat"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat IA</button>
+      <button type="button" data-view="mcp"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></svg>Conectores</button>
+      <button type="button" data-view="team"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
+      <button type="button" id="collabButton"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M22 20c0-4-2-5-4-6"/></svg>Colaborar</button>
+      <button type="button" data-view="library"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 14"/></svg>Biblioteca</button>
+      <button type="button" data-view="plans"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 100 12 6 6 0 000-12zM9 14l-2 7 5-3 5 3-2-7"/></svg>Planes</button>
+      <button type="button" data-view="analytics"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analíticas</button>
+      <button type="button" data-view="history"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l4 2M3 12a9 9 0 109-9 9 9 0 00-8 5M4 3v5h5"/></svg>Historial</button>
+      <button type="button" data-view="news"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l8 5V5l-8 5zM19 9v6"/></svg>Novedades</button>
+      <button type="button" data-view="account"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0"/></svg>Cuenta</button>
+      <button type="button" data-view="settings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>Ajustes</button>
+      <button type="button" data-view="admin" id="adminNav" hidden><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>Administración</button>
+      <button type="button" id="navUser"><span class="avatar" id="navAvatar"></span><span><b id="navName"></b><small id="navMail"></small></span></button>
     </nav>
+    <nav class="bottombar" aria-label="Barra inferior"><button type="button" data-view="inicio"><b>⌂</b>Inicio</button><button type="button" data-view="store"><b>▦</b>Store</button><button type="button" data-view="studio"><b>‹/›</b>Studio</button><button type="button" data-view="chat"><b>◌</b>Chat IA</button><button type="button" id="moreButton"><b>☰</b>Más</button></nav>
     <main class="content">
       <div class="title-row">
         <h1 id="viewTitle">Store</h1>
       </div>
 
+      <section id="analyticsView" class="view" hidden></section>
+      <section id="historyView" class="view" hidden></section>
+      <section id="teamView" class="view" hidden></section>
+      <section id="plansView" class="view" hidden></section>
+      <section id="inicioView" class="view" hidden></section>
 <section id="storeView" class="view">
-        <div id="storeTabs" class="files" role="group" aria-label="Apartados">
-          <button type="button" class="file-chip" data-tab="web">Páginas</button>
-          <button type="button" class="file-chip" data-tab="juego">Juegos</button>
-          <button type="button" class="file-chip" data-tab="apk">APK</button>
-          <button type="button" class="file-chip" data-tab="mine">Mis publicaciones</button>
-        </div>
-        <div class="row">
+        <div class="store-hero"><div><h2>IceGloo Store</h2><p>Explora, gestiona y despliega tus aplicaciones, juegos y APKs en un solo lugar.</p></div>
+          <button id="uploadApkButton" class="btn btn--main" type="button">+ Subir APK</button>
+          <div id="storeTabs" class="files" role="group" aria-label="Apartados">
+            <button type="button" class="file-chip" data-tab="all">Todos</button>
+            <button type="button" class="file-chip" data-tab="web">Páginas Web</button>
+            <button type="button" class="file-chip" data-tab="juego">Juegos</button>
+            <button type="button" class="file-chip" data-tab="apk">APKs</button>
+            <button type="button" class="file-chip" data-tab="mine">Mis publicaciones</button>
+          </div>
           <input id="storeSearch" class="input" type="search" placeholder="Buscar…" aria-label="Buscar en la Store">
-          <button id="uploadApkButton" class="btn" type="button">Subir APK</button>
         </div>
         <p id="storeStatus" class="muted" role="status"></p>
         <div id="storeList" class="store-grid"></div>
@@ -260,7 +223,7 @@
 
 <section id="studioView" class="view" hidden>
         <div class="studio-head">
-          <h2>IceGloo Studio</h2>
+          <h2>Studio Editor</h2>
           <button id="teamPill" class="team-pill" type="button" hidden></button>
           <button id="publishButton" class="btn btn--main" type="button">⇪ Publicar</button>
           <button id="teamButton" class="btn desk" type="button">👤+ Invitar</button>
@@ -300,13 +263,15 @@
               <div id="historyBox" hidden><p id="historyStatus" class="muted" role="status"></p><ul id="historyList" class="tool-list"></ul></div>
             </div>
           </div>
+          <section id="livePane" aria-label="Vista previa en vivo"><div class="live-head"><span>Vista previa en vivo</span><code id="liveUrl">vista aislada</code><button id="liveReload" class="icon-btn" type="button" aria-label="Recargar vista previa">⟳</button></div>
+            <div class="live-frame"><div id="liveBox"></div><div class="glow-conic"></div></div></section>
           <div id="studioDock"></div>
         </div>
       </section>
 
       <section id="chatView" class="view" hidden>
         <div id="chatDock">
-          <div class="dock-title">Chat del equipo</div>
+          <div class="dock-title">IceGloo IA / Colaboración</div>
           <div class="dock-bar">
             <label class="ai-project">Proyecto de la IA <select id="aiProject" class="input"></select></label>
             <button id="panelButton" class="btn" type="button" aria-expanded="false">⚙ <span class="desk">Opciones del Chat</span><span class="phone">Panel del Chat</span></button>
@@ -344,19 +309,31 @@
           <div id="chatList" aria-live="polite"></div>
           <span id="chatStatus" class="muted" role="status"></span>
           <div id="mentionMenu" hidden></div>
-          <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo o menciona con @…" aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
+          <form id="chatForm"><button id="mentionButton" class="btn" type="button" aria-label="Mencionar a una IA" aria-expanded="false">+</button><textarea id="chatInput" class="input" rows="2" maxlength="4000" placeholder="Escribe al equipo..." aria-label="Mensaje"></textarea><button id="chatSend" class="btn btn--main" type="submit">Enviar</button></form>
         </div>
         </div>
       </section>
 
       <section id="mcpView" class="view" hidden>
-        <div class="box" id="linkBox">
+        <div class="box con-wide" id="linkBox">
           <h2>Conectar una IA a tu IceGloo</h2>
           <p class="muted">Añade esta dirección como conector MCP en tu IA. Te pedirá iniciar sesión en IceGloo y elegir los permisos.</p>
-          <div class="row"><input id="linkUrl" class="input" type="text" readonly aria-label="Dirección del conector" value="https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo"><button id="linkCopy" class="btn" type="button">Copiar</button></div>
+          <div class="con-url"><input id="linkUrl" class="input" type="text" readonly aria-label="Dirección del conector" value="https://ptwlwzbhjwdrreeyiisu.supabase.co/functions/v1/icegloo"><button id="linkCopy" class="btn btn--main" type="button">Copiar</button></div>
           <h3>Apps con acceso</h3>
           <p id="linkStatus" class="muted" role="status"></p>
-          <ul id="linkList" class="tool-list"></ul>
+          <ul id="linkList" class="app-grid"></ul>
+        </div>
+        <div class="box con-wide" id="guideBox">
+          <h2>Atajos para conectar</h2>
+          <p class="muted">Toca tu IA y sigue los pasos.</p>
+          <div id="guideTiles" class="tiles"></div>
+          <div id="guidePanel" class="guide" hidden></div>
+        </div>
+        <div class="box con-wide" id="termBox">
+          <h2>Conectar tu terminal (Termux)</h2>
+          <p class="muted">Tus IA podrán pedir comandos en tu teléfono. Tú apruebas cada uno.</p>
+          <ol id="termSteps" class="steps"></ol>
+          <details><summary>Más comandos</summary><dl id="termMore" class="commands"></dl></details>
         </div>
         <div class="box" id="agentBox">
           <h2>IA por API</h2>
@@ -371,11 +348,13 @@
               <label>Modelo<select id="agentModel" class="input"></select></label>
               <label class="check"><input id="agentWrite" type="checkbox" checked> Puede escribir archivos y tareas</label>
               <button id="agentAdd" class="btn btn--main" type="submit" disabled>Agregar</button>
+              <a id="agentKeyLink" class="key-link" target="_blank" rel="noopener noreferrer" href="https://aistudio.google.com/apikey">Conseguir una clave ↗</a>
               <span id="agentStatus" class="muted" role="status"></span>
             </form>
         </div>
-        <h2>Probar otro servidor MCP</h2>
-        <form id="mcpForm" class="box" novalidate>
+        <div class="box" id="otherBox">
+          <h2>Otros servidores MCP</h2>
+        <form id="mcpForm" novalidate>
           <label>Nombre de la conexión<input id="mcpName" class="input" type="text" maxlength="60" autocomplete="off"></label>
           <label>URL del servidor MCP<input id="mcpUrl" class="input" type="url" maxlength="500" placeholder="https://ejemplo.com/mcp" autocomplete="off"></label>
           <p class="muted">Transporte: Streamable HTTP. Solo servidores públicos sin autenticación.</p>
@@ -384,17 +363,100 @@
           <div id="mcpResult"></div>
           <div class="row"><button id="mcpTest" class="btn btn--main" type="submit">Probar conexión</button><button id="mcpSave" class="btn" type="button" disabled>Guardar conexión</button></div>
         </form>
-        <h2>Conexiones guardadas</h2>
-        <p id="mcpListStatus" class="muted" role="status"></p>
-        <div id="mcpList" class="store-grid"></div>
+          <h3>Conexiones guardadas</h3>
+          <p id="mcpListStatus" class="muted" role="status"></p>
+          <div id="mcpList" class="saved-list"></div>
+        </div>
       </section>
 
-      <section id="docsView" class="view" hidden><div id="docsBrowser" class="docs-browser"></div></section>
-      <section id="plansView" class="view" hidden><div id="plansPanel"></div></section>
+      <section id="libraryView" class="view" hidden>
+        <p id="libraryStatus" class="muted" role="status"></p>
+        <h2>Proyectos</h2>
+        <div id="libraryProjects" class="store-grid"></div>
+        <h2>Publicado en la Store</h2>
+        <div id="libraryItems" class="store-grid"></div>
+      </section>
+
+      <section id="groupsView" class="view" hidden>
+        <p id="groupStatus" class="muted" role="status"></p>
+        <div id="groupHome">
+          <form id="groupForm" class="box" novalidate>
+            <h2>Crear un grupo</h2>
+            <label>Nombre<input id="groupName" class="input" type="text" maxlength="60" autocomplete="off"></label>
+            <label>Descripción<input id="groupDescription" class="input" type="text" maxlength="500" autocomplete="off"></label>
+            <button class="btn btn--main" type="submit">Crear grupo</button>
+          </form>
+          <div id="groupList" class="store-grid"></div>
+        </div>
+        <div id="groupDetail" hidden>
+          <div class="row"><button id="groupBack" class="btn" type="button">← Mis grupos</button><h2 id="groupTitle"></h2></div>
+          <p id="groupAbout" class="muted"></p>
+          <div class="box">
+            <h3>Proyectos del grupo</h3>
+            <ul id="groupProjects" class="plain-list"></ul>
+            <div class="row"><select id="groupProjectPick" class="input" aria-label="Proyecto para añadir"></select><button id="groupProjectAdd" class="btn" type="button">Añadir al grupo</button></div>
+            <p class="muted">Todos los miembros podrán ver y editar lo que añadas.</p>
+          </div>
+          <div class="box">
+            <h3>Miembros</h3>
+            <ul id="groupMembers" class="plain-list"></ul>
+            <form id="groupInvite" class="row" novalidate><input id="groupInviteName" class="input" type="text" maxlength="20" placeholder="Nombre de usuario" autocomplete="off" aria-label="Nombre de usuario"><button class="btn" type="submit">Invitar</button></form>
+          </div>
+          <div class="box">
+            <h3>Chat del grupo</h3>
+            <div id="groupMessages"></div>
+            <form id="groupSend" class="row" novalidate><input id="groupMessage" class="input" type="text" maxlength="2000" placeholder="Escribe al grupo…" autocomplete="off" aria-label="Mensaje al grupo"><button class="btn btn--main" type="submit">Enviar</button></form>
+          </div>
+          <button id="groupLeave" class="btn btn--danger" type="button"></button>
+        </div>
+      </section>
+
+      <section id="newsView" class="view" hidden><div id="newsList"></div></section>
+
+      <section id="accountView" class="view" hidden>
+        <div class="box account-head">
+          <span id="accountAvatar" class="avatar avatar--big"></span>
+          <div><h2 id="accountName"></h2><p id="accountDetails" class="muted"></p></div>
+          <div class="row"><label class="btn">Cambiar foto<input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button id="avatarRemove" class="btn" type="button">Quitar foto</button></div>
+        </div>
+        <form id="usernameForm" class="box" novalidate>
+          <h3>Nombre de usuario</h3>
+          <input id="usernameInput" class="input" type="text" maxlength="20" autocomplete="username" aria-label="Nombre de usuario">
+          <p class="muted">De 3 a 20 letras, números, punto o guion bajo.</p>
+          <button class="btn btn--main" type="submit">Guardar nombre</button>
+        </form>
+        <form id="emailForm" class="box" novalidate>
+          <h3>Cambiar correo</h3>
+          <input id="emailInput" class="input" type="email" maxlength="254" autocomplete="email" placeholder="Correo nuevo" aria-label="Correo nuevo">
+          <p class="muted">Te enviaremos enlaces de confirmación. El cambio se aplica al confirmarlos.</p>
+          <button class="btn btn--main" type="submit">Cambiar correo</button>
+        </form>
+        <form id="passwordForm" class="box" novalidate>
+          <h3>Cambiar clave</h3>
+          <input id="currentPassword" class="input" type="password" autocomplete="current-password" placeholder="Clave actual" aria-label="Clave actual">
+          <input id="nextPassword" class="input" type="password" autocomplete="new-password" placeholder="Clave nueva (mínimo 12)" aria-label="Clave nueva">
+          <button class="btn btn--main" type="submit">Cambiar clave</button>
+        </form>
+        <p id="profileStatus" class="muted" role="status"></p>
+      </section>
+
+      <section id="adminView" class="view" hidden>
+        <div id="adminStats"></div>
+        <aside id="adminAudit" aria-label="Registro de auditoría"><h3>Registro de auditoría</h3><ul></ul></aside>
+        <div id="adminTabs" class="files" role="group" aria-label="Administración">
+          <button type="button" class="file-chip" data-tab="store">Store</button>
+          <button type="button" class="file-chip" data-tab="users">Cuentas</button>
+          <button type="button" class="file-chip" data-tab="log">Registro</button>
+        </div>
+        <form id="adminSearch" class="row" novalidate><input id="adminSearchInput" class="input" type="search" maxlength="100" placeholder="Buscar…" aria-label="Buscar en administración"><button class="btn" type="submit">Buscar</button></form>
+        <p id="adminStatus" class="muted" role="status"></p>
+        <div id="adminList" class="store-grid"></div>
+      </section>
+
       <section id="settingsView" class="view" hidden>
         <div class="box">
           <p class="muted">Cuenta</p><p id="settingsEmail"></p>
-          <div class="row"><label>Tema <select id="themeSelect" class="input"><option value="dark">Oscuro</option><option value="auto">Auto</option><option value="light">Claro</option></select></label></div>
+          <div class="row"><label>Tema <select id="themeSelect" class="input"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label></div>
           <div class="row"><label>Letra del editor <select id="fontSelect" class="input"><option value="12">Pequeña</option><option value="14">Normal</option><option value="17">Grande</option></select></label></div>
           <label class="check"><input id="wrapCheck" type="checkbox"> Ajustar líneas largas en el editor</label>
           <label class="check"><input id="numbersCheck" type="checkbox"> Mostrar números de línea</label>
@@ -448,7 +510,11 @@
       <button id="closeTeamButton" class="btn" type="button">Cerrar</button>
     </form>
   </div>
-<dialog id="welcomeDialog" class="welcome-dialog"><span class="section-label">ICEGLOO / BIENVENIDA</span><h2>Tu espacio está listo.</h2><p>Explora tus herramientas o compara los planes de demostración. Puedes volver a ellos desde el menú lateral.</p><div class="welcome-actions"><button type="button" class="liquid-action" id="welcomePlans">Ver planes</button><button type="button" class="quiet-action" id="welcomeStart">Empezar a explorar</button></div></dialog>
+  <script defer src="vendor/landing.js"></script>
+  <script defer src="vendor/inicio.js"></script>
+  <script defer src="pages.js"></script>
+  <script defer src="extras.js"></script>
+  <script defer src="polish.js"></script>
 </body>
 </html>
 

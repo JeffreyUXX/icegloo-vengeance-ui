@@ -53,6 +53,7 @@
     here.hidden = !studioProject || studioProject.id === focus || !own.includes(studioProject) || document.body.dataset.view !== "studio";
     here.textContent = here.hidden ? "" : `Que la IA trabaje en «${studioProject.name}»`;
     byId("chatInput").disabled = byId("chatSend").disabled = !focus;
+    window.IceGuides.project(own.find((project) => project.id === focus)?.name);
   }
 
   // Todo lo que se ve del equipo es del proyecto elegido: al cambiar se vacía.
@@ -190,8 +191,8 @@
 
   // ---- IA por API ----
   function apiCard(member) {
-    const card = node("div", "member");
-    card.append(node("strong", "", member.alias), node("small", "muted", `${member.agent.provider} · ${member.agent.model}`));
+    const card = node("div", "member agent-card");
+    card.append(window.IceGuides.avatar(member.agent.provider), node("strong", "", member.alias), node("small", "muted", `${member.agent.provider} · ${member.agent.model}`));
     if (member.agent.last_error) card.append(node("small", "error", member.agent.last_error));
     card.append(button("Quitar IA", "btn btn--danger", () => removeAgent(member)));
     return card;
@@ -520,7 +521,8 @@
         if (result.error) { byId("linkStatus").textContent = "No se pudo revocar."; return; }
         loadLinks();
       });
-      item.append(node("strong", "", link.client_name), node("small", "", "Permisos: " + can),
+      item.className = "app-card";
+      item.append(window.IceGuides.avatar(link.client_name), node("strong", "", link.client_name), node("small", "", "Permisos: " + can),
         node("small", "", "Conectada " + new Date(link.created_at).toLocaleDateString("es") + (link.last_used_at ? " · usada " + new Date(link.last_used_at).toLocaleString("es") : " · sin usar")), revoke);
       return item;
     }));
@@ -563,6 +565,7 @@
     note("");
     byId("linkList").replaceChildren();
     byId("linkStatus").textContent = "";
+    window.IceGuides.reset();
   }
 
   byId("aiProject").addEventListener("change", (event) => chooseProject(event.target.value));
@@ -590,7 +593,7 @@
       // El mismo chat vive junto al editor en el Studio y a pantalla completa en Chat.
       byId(view === "studio" ? "studioDock" : "chatView").append(byId("chatDock"));
       openChat(view === "chat" || view === "studio");
-      panel(view === "studio" && window.matchMedia("(min-width: 1100px)").matches);
+      panel(false);
       mentions(false);
       renderFocus();
       if (view === "mcp") { teamSeen = ""; refresh(); loadConnections(); loadLinks(); }

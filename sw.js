@@ -1,14 +1,19 @@
-const CACHE_NAME = "icegloo-shell-v13";
+const CACHE_NAME = "icegloo-shell-v21";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./styles.css",
-  "./design.css",
-  "./design.js",
-  "./experience.css",
-  "./experience.js",
-  "./vendor/vengeance.js",
-  "./vendor/vengeance.css",
+  "./login.css",
+  "./app-shell.css",
+  "./live.js",
+  "./extras.js",
+  "./pages.js",
+  "./polish.js",
+  "./vendor/inicio.js",
+  "./vendor/landing.css",
+  "./vendor/landing.js",
+  "./assets/icegloo-wordmark-dark.svg",
+  "./assets/icegloo-mark.svg",
   "./config.js",
   "./vendor/supabase.js",
   "./app.js",
@@ -16,6 +21,10 @@ const SHELL_FILES = [
   "./app.css",
   "./store.js",
   "./mcp.js",
+  "./secciones.js",
+  "./grupos.js",
+  "./admin.js",
+  "./conectores.js",
   "./oauth.html",
   "./oauth.js",
   "./sandbox.js",
@@ -23,15 +32,7 @@ const SHELL_FILES = [
   "./runner.js",
   "./manifest.webmanifest",
   "./assets/icegloo-icon-192.png",
-  "./assets/icegloo-icon-512.png",
-  "./assets/icegloo-mark.svg",
-  "./assets/icegloo-wordmark-dark.svg",
-  "./assets/previews/studio.svg",
-  "./assets/previews/store.svg",
-  "./assets/previews/chat.svg",
-  "./assets/previews/connect.svg",
-  "./assets/voices/creador.wav",
-  "./assets/voices/equipo.wav"
+  "./assets/icegloo-icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
