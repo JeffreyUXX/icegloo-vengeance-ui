@@ -16,6 +16,7 @@
   };
 
   let current = null; // grupo abierto
+  const wide = window.matchMedia("(min-width: 1100px)"); // lista y detalle a la vez
   let channel = null;
   let generation = 0;
   const client = () => window.iceClient;
@@ -35,6 +36,7 @@
   async function home() {
     const run = ++generation;
     current = null;
+    listen(false);
     byId("groupHome").hidden = false;
     byId("groupDetail").hidden = true;
     const groups = await attempt(client().from("ice_groups").select("id, name, description, owner_id").order("created_at"), "No se pudieron cargar tus grupos.");
@@ -43,6 +45,7 @@
     const status = new Map(mine.map((row) => [row.group_id, row.status]));
     byId("groupList").replaceChildren(...(groups.length ? groups.map((group) => {
       const card = node("article", "store-card");
+      card.dataset.id = group.id;
       const invited = status.get(group.id) === "invited";
       card.append(node("h3", "", group.name), node("p", "", group.description));
       const row = node("div", "row");
@@ -58,13 +61,16 @@
       card.append(row);
       return card;
     }) : [node("p", "muted", "Todavía no estás en ningún grupo.")]));
+    const first = groups.find((group) => status.get(group.id) !== "invited");
+    if (first && wide.matches) open(first);
   }
 
   function open(group) {
     current = group;
     say("");
-    byId("groupHome").hidden = true;
+    byId("groupHome").hidden = !wide.matches;
     byId("groupDetail").hidden = false;
+    for (const card of byId("groupList").children) card.classList.toggle("is-open", card.dataset.id === String(group.id));
     byId("groupTitle").textContent = group.name;
     byId("groupAbout").textContent = group.description;
     for (const id of ["groupProjects", "groupMembers", "groupMessages"]) byId(id).replaceChildren();
@@ -146,6 +152,7 @@
     const data = await attempt(client().from("ice_groups").insert({ name, description: byId("groupDescription").value.trim() }).select("id, name, description, owner_id").single(), "No se pudo crear el grupo.");
     if (!data) return;
     byId("groupForm").reset();
+    await home();
     open(data);
   });
   byId("groupInvite").addEventListener("submit", async (event) => {

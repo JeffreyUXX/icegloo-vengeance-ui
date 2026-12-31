@@ -118,3 +118,24 @@ body.workspace-active{--purple:#38bdf8!important;--purple-bright:#38bdf8!importa
 #adminList .store-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px}
 #adminList .store-card:hover{transform:none;box-shadow:none}#adminList .row{flex-wrap:wrap}
 @media(max-width:720px){#adminList .store-card{grid-template-columns:1fr}}
+/* Grupos en tres columnas y consola de administración */
+#groupList .store-card.is-open{border-color:#38bdf8;box-shadow:0 0 22px #38bdf840}
+@media(min-width:1100px){
+#groupsView:not([hidden]){display:grid;grid-template-columns:270px minmax(0,1fr);gap:0 14px;align-content:start}
+#groupsView>.page-head,#groupStatus{grid-column:1/-1}
+#groupHome:not([hidden]){grid-column:1;display:flex;flex-direction:column;gap:12px}
+#groupList.store-grid{display:flex;flex-direction:column}
+#groupDetail:not([hidden]){grid-column:2;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr}
+#groupDetail>.row{grid-area:1/1}#groupAbout{grid-area:2/1}#groupDetail>.box:nth-of-type(2){grid-area:3/1}#groupDetail>.box:nth-of-type(3){grid-area:4/1}
+#groupDetail>.box:nth-of-type(4){grid-area:1/2/6/3;display:flex;flex-direction:column;height:calc(100dvh - 190px);box-sizing:border-box}
+#groupMessages{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#groupLeave{grid-area:5/1;justify-self:start;align-self:start}#groupBack{display:none}
+#adminView:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 16px;align-content:start;grid-template-rows:repeat(5,auto) 1fr}
+#adminView>.page-head,#adminStats{grid-column:1/-1}#adminTabs,#adminSearch,#adminStatus,#adminList{grid-column:1}
+#adminAudit{grid-column:2;grid-row:3/span 4}}
+#adminStats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.admin-stat{display:grid;gap:4px;min-width:130px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px}.admin-stat small{color:var(--muted)}.admin-stat strong{font-size:1.4rem}
+#adminAudit{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;align-self:start}#adminAudit h3{margin:0 0 10px;font-size:1rem}
+#adminAudit ul{margin:0;padding-left:16px;font-size:.82rem}#adminAudit li{margin-bottom:12px;overflow-wrap:anywhere}#adminAudit li::marker{color:#38bdf8}#adminAudit small{display:block;color:var(--muted)}
+#groupHome>*{box-sizing:border-box;width:100%;min-width:0}#groupForm .input{box-sizing:border-box;width:100%;min-width:0}#groupForm .btn{justify-content:center}
+#groupProjectPick{flex:1;min-width:0}

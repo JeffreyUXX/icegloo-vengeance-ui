@@ -41,7 +41,7 @@
   async function act(body, question, done) {
     if (question && !confirm(question)) return;
     say("Un momento…");
-    try { await api(body); await load(); say(done); }
+    try { await api(body); await load(); overview(); say(done); }
     catch (error) { say(error.message, true); }
   }
 
@@ -83,6 +83,24 @@
     } catch (error) { if (current === run) say(error.message, true); }
   }
 
+  // Contadores y últimos movimientos, con las mismas consultas del panel.
+  async function overview() {
+    const owner = client;
+    const [store, users, log] = await Promise.all(["store", "users", "log"].map((action) => api({ action, query: "" }).catch(() => null)));
+    if (client !== owner) return;
+    const count = (rows, limit) => !rows ? "—" : rows.length >= limit ? limit + "+" : String(rows.length);
+    byId("adminStats").replaceChildren(...[["Publicaciones", count(store, 100)], ["Cuentas", count(users, 100)], ["Retiradas", store ? String(store.filter((item) => item.hidden).length) : "—"], ["Movimientos", count(log, 100)]].map(([label, value]) => {
+      const box = node("div", "admin-stat");
+      box.append(node("small", "", label), node("strong", "", value));
+      return box;
+    }));
+    byId("adminAudit").querySelector("ul").replaceChildren(...(log || []).slice(0, 8).map((row) => {
+      const item = node("li", "", `admin${row.slot} · ${row.action} · ${row.target}`);
+      item.append(node("small", "", new Date(row.created_at).toLocaleString("es")));
+      return item;
+    }));
+  }
+
   for (const chip of byId("adminTabs").children) chip.addEventListener("click", () => { tab = chip.dataset.tab; byId("adminSearchInput").value = ""; load(); });
   byId("adminSearch").addEventListener("submit", (event) => { event.preventDefault(); load(); });
 
@@ -95,7 +113,7 @@
       // Su clave y su correo son fijos.
       byId("emailForm").hidden = byId("passwordForm").hidden = true;
     },
-    show(view) { if (view === "admin" && client) load(); },
+    show(view) { if (view === "admin" && client) { load(); overview(); } },
     reset() {
       run += 1;
       client = null;
@@ -103,6 +121,8 @@
       byId("adminNav").hidden = true;
       byId("emailForm").hidden = byId("passwordForm").hidden = false;
       byId("adminList").replaceChildren();
+      byId("adminStats").replaceChildren();
+      byId("adminAudit").querySelector("ul").replaceChildren();
       byId("adminSearch").reset();
       say("");
     }
