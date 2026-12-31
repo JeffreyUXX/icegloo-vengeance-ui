@@ -86,20 +86,34 @@
   // Contadores y últimos movimientos, con las mismas consultas del panel.
   async function overview() {
     const owner = client;
-    const [store, users, log] = await Promise.all(["store", "users", "log"].map((action) => api({ action, query: "" }).catch(() => null)));
+    const [store, users, log, terminal] = await Promise.all(["store", "users", "log", "terminal"].map((action) => api({ action, query: "" }).catch(() => null)));
     if (client !== owner) return;
     const count = (rows, limit) => !rows ? "—" : rows.length >= limit ? limit + "+" : String(rows.length);
-    byId("adminStats").replaceChildren(...[["Publicaciones", count(store, 100)], ["Cuentas", count(users, 100)], ["Retiradas", store ? String(store.filter((item) => item.hidden).length) : "—"], ["Movimientos", count(log, 100)]].map(([label, value]) => {
+    byId("adminStats").replaceChildren(...[["APKs publicadas", store ? count(store.filter((item) => item.category === "apk"), 100) : "—"], ["Cuentas", count(users, 50)], ["Retiradas", store ? String(store.filter((item) => item.hidden).length) : "—"], ["Comandos Termux", terminal?.rows ? String(terminal.total) : "—"]].map(([label, value]) => {
       const box = node("div", "admin-stat");
       box.append(node("small", "", label), node("strong", "", value));
       return box;
     }));
+    byId("adminTermux").replaceChildren(node("h3", "", "Auditoría de comandos Termux"),
+      ...(terminal?.rows?.length ? terminal.rows.map((row) => node("p", "", `${new Date(row.created_at).toLocaleString("es")} · ${row.author_name} · ${row.status === "rechazado" ? "✕ rechazado" : row.status}${row.decision ? " · decidido en la web" : ""}`))
+        : [node("p", "muted", terminal?.rows ? "Sin comandos todavía." : "Falta desplegar la función admin nueva.")]));
     byId("adminAudit").querySelector("ul").replaceChildren(...(log || []).slice(0, 8).map((row) => {
       const item = node("li", "", `admin${row.slot} · ${row.action} · ${row.target}`);
       item.append(node("small", "", new Date(row.created_at).toLocaleString("es")));
       return item;
     }));
   }
+
+  byId("adminExport").addEventListener("click", async () => {
+    const rows = await api({ action: "log", query: "" }).catch(() => null);
+    if (!rows) return say("No se pudo descargar el registro.");
+    const safe = (value) => '"' + String(value ?? "").replace(/^[=+\-@]/, "'$&").replaceAll('"', '""') + '"';
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([rows.map((r) => [r.created_at, "admin" + r.slot, r.action, r.target].map(safe).join(",")).join("\n")], { type: "text/csv" }));
+    link.download = "auditoria.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
 
   for (const chip of byId("adminTabs").children) chip.addEventListener("click", () => { tab = chip.dataset.tab; byId("adminSearchInput").value = ""; load(); });
   byId("adminSearch").addEventListener("submit", (event) => { event.preventDefault(); load(); });

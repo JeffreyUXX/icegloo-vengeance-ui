@@ -12,6 +12,11 @@ window.IceLive = (() => {
     last = next;
     window.IceSandbox.run(box, { ...app, files: { ...app.files } });
   }
+  async function terminal(client, projectId) {
+    const { data } = await client.from("terminal_commands").select("command, output, status").eq("project_id", projectId).order("id", { ascending: false }).limit(4);
+    byId("stTerm").textContent = data?.length ? data.reverse().map((r) => "$ " + r.command + "\n" + (r.status === "terminado" ? (r.output || "").slice(-300) : r.status)).join("\n") : "Sin actividad.";
+  }
+  byId("stTermOpen")?.addEventListener("click", () => document.querySelector('.nav [data-view="termux"]').click());
   function update(value) {
     if (value) app = value;
     clearTimeout(timer);
@@ -19,6 +24,6 @@ window.IceLive = (() => {
   }
   byId("liveReload")?.addEventListener("click", () => render(true));
   wide.addEventListener("change", () => update());
-  function reset() { clearTimeout(timer); app = null; last = ""; if (byId("liveBox")) window.IceSandbox.stop(byId("liveBox")); }
-  return { update, reset };
+  function reset() { clearTimeout(timer); app = null; last = ""; if (byId("stTerm")) byId("stTerm").textContent = "Sin actividad."; if (byId("liveBox")) window.IceSandbox.stop(byId("liveBox")); }
+  return { update, reset, terminal };
 })();

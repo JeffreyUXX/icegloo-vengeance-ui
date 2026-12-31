@@ -34,7 +34,7 @@
   const HEADS = {
     newsView: ["Novedades & Termux Terminal", "Las últimas actualizaciones de IceGloo y la conexión con tu terminal."],
     accountView: ["Cuenta & Seguridad", "Gestiona tu perfil, tu correo y tu clave."],
-    adminView: ["Consola de Administración", "Moderación de la Store, cuentas y registro de auditoría."],
+    adminView: ["Consola de Administración v2.5", "Moderación de la Store, cuentas y registro de auditoría."],
     groupsView: ["Espacios Compartidos", "Grupos con proyectos, miembros y chat."]
   };
   for (const [id, [title, text]] of Object.entries(HEADS)) {

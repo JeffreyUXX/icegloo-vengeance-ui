@@ -268,7 +268,8 @@
             </div>
           </div>
           <section id="livePane" aria-label="Vista previa en vivo"><div class="live-head"><span>Vista previa en vivo</span><code id="liveUrl">vista aislada</code><button id="liveReload" class="icon-btn" type="button" aria-label="Recargar vista previa">⟳</button></div>
-            <div class="live-frame"><div id="liveBox"></div><div class="glow-conic"></div></div></section>
+            <div class="live-frame"><div id="liveBox"></div><div class="glow-conic"></div></div>
+            <div class="st-term"><header>›_ Termux Terminal Bridge <button type="button" id="stTermOpen">Abrir</button></header><pre id="stTerm">Sin actividad.</pre></div></section>
           <div id="studioDock"></div>
         </div>
       </section>
@@ -446,6 +447,8 @@
 
       <section id="adminView" class="view" hidden>
         <div id="adminStats"></div>
+        <button id="adminExport" class="btn btn--main" type="button">Ver logs completos CSV</button>
+        <section id="adminTermux"></section>
         <aside id="adminAudit" aria-label="Registro de auditoría"><h3>Registro de auditoría</h3><ul></ul></aside>
         <div id="adminTabs" class="files" role="group" aria-label="Administración">
           <button type="button" class="file-chip" data-tab="store">Store</button>

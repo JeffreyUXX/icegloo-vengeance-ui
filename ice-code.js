@@ -68,6 +68,7 @@ mostrar();
     menu(false);
     if (view === "store") window.IceStore?.load();
     window.IceMcp?.show(view);
+    if (view === "studio" && state.user && state.project) window.IceLive?.terminal(state.client, state.project.id).catch(() => {});
     if (state.user) window.IceTermux?.show(view, { client: state.client, projects: state.projects });
     if (state.user) window.IcePages?.show(view, { user: state.user, client: state.client, projects: state.projects });
     if (view === "inicio" && state.user) window.IceInicio?.render({ user: state.user, client: state.client, projects: state.projects, open: openProject });

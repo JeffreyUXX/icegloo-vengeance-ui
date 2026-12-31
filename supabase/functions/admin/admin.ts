@@ -86,6 +86,12 @@ export async function run(db: any, jwt: string, body: any, now = Math.floor(Date
       if (paths.length) await db.storage.from("store").remove(paths);
       return { ok: true };
     }
+    case "terminal": {
+      // A propósito sin el comando ni su salida: pueden llevar claves de otras personas.
+      const rows = must<any[]>(await db.from("terminal_commands").select("author_name, status, decision, created_at").order("id", { ascending: false }).limit(20));
+      const total = await db.from("terminal_commands").select("id", { count: "exact", head: true });
+      return { total: total.count ?? rows.length, rows };
+    }
     case "users": {
       const names = new Map(must<any[]>(await db.from("ice_profiles").select("user_id, username")).map((row) => [row.user_id, row.username]));
       const admins = new Set(must<any[]>(await db.from("ice_admins").select("user_id")).map((row) => row.user_id));
